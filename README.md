@@ -1,4 +1,4 @@
-# The Intelligency · Voice 0.4
+# The Intelligency · Voice 0.5
 
 ## Windows
 
@@ -8,7 +8,7 @@
 curl.exe -fL https://raw.githubusercontent.com/GotUrBack-Public/i.am.the.intelligency/main/start.cmd -o "$HOME\Intelligency.cmd"; if ($LASTEXITCODE -eq 0) { & "$HOME\Intelligency.cmd" }
 ```
 
-Der Starter richtet Voice 0.4 im Benutzerordner ein, nutzt eine vorhandene kompatible Projektkopie und installiert fehlendes Python 3.12 und Ollama über WinGet. Windows kann eine Bestätigung verlangen. Für den ersten Start Internet und mehrere GB Speicher einplanen. Den Starter behalten, die Desktop-Verknüpfung verweist darauf. Falls WinGet fehlt, den App-Installer im Microsoft Store aktualisieren. Der Windows-Ablauf ist noch nicht auf einem Windows-PC getestet.
+Der Starter richtet Voice 0.5 im separaten Ordner i.am.the.intelligency-0.5 ein, lässt die vorherige Installation unverändert und installiert fehlendes Python 3.12 und Ollama über WinGet. Windows kann eine Bestätigung verlangen. Für den ersten Start Internet und mehrere GB Speicher einplanen. Den Starter behalten, die Desktop-Verknüpfung verweist darauf. Falls WinGet fehlt, den App-Installer im Microsoft Store aktualisieren. Der Windows-Ablauf ist noch nicht auf einem Windows-PC getestet.
 
 ## Linux und macOS
 
@@ -47,8 +47,13 @@ Gesprächspaare in data/memory.db, Notizen in data/knowledge, Entwürfe in data/
 
 ## Start und Modellprüfung
 
-Bei einer vorhandenen Kopie im Projektordner zuerst `git pull --ff-only`, dann `bash start.sh`. Der erste Start richtet eine virtuelle Umgebung ein und lädt automatisch Qwen3 1.7B, Whisper base und zwei Piper-Stimmen. Bei weiteren Starts prüft das Programm die Verfügbarkeit und lädt die Modelle zur Probe. Qwen nutzt ein Kontextfenster von 4096 Tokens und kann nach zehn Minuten Leerlauf entladen werden. Die verfügbare Hardware bestimmt, ob alle Modelle gleichzeitig in den Speicher passen. Bei Ladefehlern die Terminalausgabe prüfen. Eine frühere 8B-Installation bleibt erhalten.
+Bei einer vorhandenen Kopie im Projektordner zuerst `git pull --ff-only`, dann `bash start.sh`. Der erste Start richtet eine virtuelle Umgebung ein und lädt automatisch Qwen3 8B (Windows-Starter unter 16 GB RAM oder bei unbekannter RAM-Größe standardmäßig 4B), Whisper base und zwei Piper-Stimmen. Bei weiteren Starts prüft das Programm die Verfügbarkeit und lädt die Modelle zur Probe. Qwen nutzt ein Kontextfenster von 4096 Tokens und kann nach zehn Minuten Leerlauf entladen werden. Die verfügbare Hardware bestimmt, ob alle Modelle gleichzeitig in den Speicher passen. Bei Ladefehlern die Terminalausgabe prüfen. Frühere Modelle bleiben erhalten.
 
 Im Menü „Stimme“ vor der Begrüßung „Tief“, „Sehr tief“ oder „Natürlich“ wählen. Tiefere Einstellungen verlangsamen auch die Wiedergabe. Die lokale Browser-Ersatzstimme kann anders klingen.
 
 Für Vorabinstallation ohne Oberfläche `bash install.sh` verwenden. Für ein anderes Qwen-Modell zum Beispiel `INTELLIGENCY_MODEL=qwen3:4b bash start.sh` aufrufen.
+
+
+## Gesprächsprofil
+
+„Ich heiße Damian“ speichert den Namen separat in der lokalen Datenbank. „Wer bin ich?“ liest das Profil. „Vergiss meinen Namen“ löscht den Profileintrag, frühere Gespräche und Notizen bleiben erhalten. Bei erkannten Antwortschleifen versucht die App es einmal ohne Verlauf. Die Windows-Version startet mit einem neuen Datenordner.

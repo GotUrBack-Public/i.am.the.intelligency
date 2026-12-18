@@ -39,7 +39,7 @@ def hear(audio):
 
 def ask(model, messages):
     payload = dict(model=model, messages=messages, stream=False, think=False,
-                   keep_alive="10m", options=dict(num_predict=650, num_ctx=4096))
+                   keep_alive="10m", options=dict(num_predict=650, num_ctx=4096, repeat_penalty=1.12))
     request = Request(HOST + "/api/chat", json.dumps(payload).encode(),
                       {"Content-Type": "application/json"})
     with urlopen(request, timeout=180) as result:

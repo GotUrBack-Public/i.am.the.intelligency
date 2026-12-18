@@ -1,6 +1,6 @@
 {
   "identity": "The Intelligency",
   "greeting": "I am the Intelligency.",
-  "model": "qwen3:1.7b",
+  "model": "qwen3:8b",
   "plugins": {"require_review": true}
 }
