@@ -1,12 +1,6 @@
 {
   "identity": "The Intelligency",
   "greeting": "I am the Intelligency.",
-  "model": "qwen3:8b",
-  "research": {
-    "enabled": false,
-    "approved_sources": []
-  },
-  "plugins": {
-    "require_review": true
-  }
+  "model": "qwen3:1.7b",
+  "plugins": {"require_review": true}
 }

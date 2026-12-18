@@ -1,9 +1,21 @@
 const talk=document.querySelector('#talk'), statusBox=document.querySelector('#status'),
- state=document.querySelector('#state'), wiki=document.querySelector('#wiki')
+ state=document.querySelector('#state'), web=document.querySelector('#web')
+const tone=document.querySelector('#tone'), sources=document.querySelector('#sources')
+function showSources(rows){
+ sources.replaceChildren()
+ for(const {url,title} of rows){
+  const link=document.createElement('a')
+  link.href=url
+  if(link.protocol!=='https:')continue
+  link.textContent=link.hostname;link.title=title
+  link.target='_blank';link.rel='noopener noreferrer'
+  sources.append(link)
+ }
+}
 let player, first=true, recorder, timer, audioCtx, speaking=false
 function ready(message){
  signal('','Mikrofon aus');state.textContent='Bereit';statusBox.textContent=message
- talk.disabled=false;talk.textContent='Sprechen';wiki.disabled=false
+ talk.disabled=false;talk.textContent='Sprechen';web.disabled=false
 }
 function speak(text,intro=false){
  const hint=intro?'Klicke auf Sprechen und danach auf Aufnahme beenden.':'Bereit für deine nächste Frage.'
@@ -11,7 +23,7 @@ function speak(text,intro=false){
  const voice=voices.find(v=>v.lang.startsWith(intro?'en':'de'))||voices.find(v=>v.lang.startsWith('de'))
  if(!voice)return ready('Keine lokale Stimme verfügbar. Bitte deutsche Systemstimme installieren. '+text)
  const u=new SpeechSynthesisUtterance(text)
- u.voice=voice;u.lang=voice.lang;u.pitch=.65;u.rate=.88
+ u.voice=voice;u.lang=voice.lang;u.pitch=Number(tone.value)===1?1:.52;u.rate=.84
  speaking=true;talk.disabled=false;talk.textContent='Stimme stoppen'
  u.onstart=()=>{signal('voice',voice.name);state.textContent='Spricht';statusBox.textContent=''}
  u.onend=()=>{speaking=false;ready(hint)}
@@ -24,10 +36,16 @@ async function playVoice(encoded,intro){
  const decoded=await audioCtx.decodeAudioData(data.buffer)
  player=audioCtx.createBufferSource()
  player.buffer=decoded
- player.playbackRate.value=.87
+ const rate=Number(tone.value)
+ player.playbackRate.value=rate
  const bass=audioCtx.createBiquadFilter()
- bass.type='lowshelf';bass.frequency.value=170;bass.gain.value=3
- player.connect(bass).connect(audioCtx.destination)
+ bass.type='lowshelf';bass.frequency.value=155;bass.gain.value=rate===1?0:4
+ const clarity=audioCtx.createBiquadFilter()
+ clarity.type='peaking';clarity.frequency.value=2700;clarity.Q.value=.85;clarity.gain.value=rate===1?0:2
+ const limiter=audioCtx.createDynamicsCompressor()
+ limiter.threshold.value=-12;limiter.knee.value=8;limiter.ratio.value=5
+ limiter.attack.value=.005;limiter.release.value=.23
+ player.connect(bass).connect(clarity).connect(limiter).connect(audioCtx.destination)
  player.onended=()=>{
   player=null;ready(intro?'Klicke auf Sprechen und danach auf Aufnahme beenden.':'Bereit für deine nächste Frage.')
  }
@@ -36,7 +54,7 @@ async function playVoice(encoded,intro){
 }
 async function processAudio(blob,online,intro=false){
  signal('voice',intro?'Piper':'Whisper');state.textContent=intro?'Stimme lädt':'Erkennen';statusBox.textContent='Mikrofon aus'
- const response=await fetch(intro?'/intro':'/voice',{method:'POST',body:blob,headers:{'X-Wiki':online?'yes':'no'}})
+ const response=await fetch(intro?'/intro':'/voice',{method:'POST',body:blob,headers:{'X-Web':online?'yes':'no'}})
  if(!response.ok)throw Error()
  const stream=response.body.pipeThrough(new TextDecoderStream()).getReader()
  let buffer=''
@@ -47,6 +65,7 @@ async function processAudio(blob,online,intro=false){
   const lines=buffer.split('\n');buffer=lines.pop()
   for(const line of lines){
    const [id,name]=JSON.parse(line)
+   if(id==='sources'){showSources(name);continue}
    if(id==='sound')return playVoice(name,intro)
    if(id==='answer')return speak(name,intro)
    if(id==='error')return ready(name)
@@ -72,11 +91,12 @@ talk.onclick=async()=>{
  }
  if(speaking){speechSynthesis.cancel();speaking=false;return ready('Ausgabe gestoppt.')}
  if(recorder?.state==='recording')return stop()
- talk.disabled=true;wiki.disabled=true
+ talk.disabled=true;web.disabled=true
  let stream
  try{
   stream=await navigator.mediaDevices.getUserMedia({audio:true})
-  const online=wiki.checked, chunks=[]
+  sources.replaceChildren()
+  const online=web.checked, chunks=[]
   recorder=new MediaRecorder(stream)
   recorder.ondataavailable=e=>chunks.push(e.data)
   recorder.onstop=()=>{

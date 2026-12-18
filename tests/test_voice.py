@@ -29,12 +29,12 @@ class Tests(unittest.TestCase):
             self.assertEqual(len(app.store.history(app.DATA)), 2)
 
     def test_offline(self):
-        with patch.object(app.store, "research") as research:
+        with patch.object(app.search, "collect") as research:
             self.assertIn("einschalten", self.say("Recherchiere Saturn"))
             research.assert_not_called()
 
     def test_learn(self):
-        with patch.object(app.store, "research", return_value=("Ringe", "wiki")), patch.object(app.local, "ask", return_value="Ringe"):
+        with patch.object(app.search, "collect", return_value=[dict(title="Saturn",text="Ringe",url="https://example.org",domain="example.org")]), patch.object(app.local, "ask", return_value="Ringe"):
             self.say("Lerne Saturn", True)
             self.assertTrue(app.store.recall(app.DATA / "knowledge", "Saturn"))
 

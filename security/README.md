@@ -1,1 +1,1 @@
-Nur lokal für einen Benutzer. Keine Portfreigabe. Lokale Daten sind unverschlüsselt. Keine Plugin-Ausführung. Bei aktiviertem Wikipedia-Schalter können auch falsch erkannte Suchbegriffe übertragen werden.
+Nur lokal für einen Benutzer. Keine Portfreigabe. Lokale Daten sind unverschlüsselt. Keine Plugin-Ausführung. Bei aktiviertem Websuche-Schalter können auch falsch erkannte Suchbegriffe übertragen werden.

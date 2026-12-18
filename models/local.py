@@ -26,7 +26,10 @@ def ensure_server():
 @lru_cache(maxsize=1)
 def recognizer():
     from faster_whisper import WhisperModel
-    return WhisperModel("base", device="cpu", compute_type="int8")
+    try:
+        return WhisperModel("base", device="cpu", compute_type="int8", local_files_only=True)
+    except (OSError, ValueError, RuntimeError):
+        return WhisperModel("base", device="cpu", compute_type="int8")
 
 
 def hear(audio):
@@ -36,7 +39,7 @@ def hear(audio):
 
 def ask(model, messages):
     payload = dict(model=model, messages=messages, stream=False, think=False,
-                   options=dict(num_predict=650))
+                   keep_alive="10m", options=dict(num_predict=650, num_ctx=4096))
     request = Request(HOST + "/api/chat", json.dumps(payload).encode(),
                       {"Content-Type": "application/json"})
     with urlopen(request, timeout=180) as result:

@@ -19,12 +19,16 @@ button:disabled{opacity:.55}
 #status{color:#bbcedf;font-size:14px;margin:9px auto 16px;max-width:680px;overflow-wrap:anywhere;max-height:14vh;overflow:auto}
 footer{color:#91a5bd;font-size:12px}
 @media(max-width:600px){header,footer{padding:12px}b{letter-spacing:1px}footer{justify-content:center}small{display:none}}
+
+#sources{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;max-height:64px;overflow:auto}
+#sources a{color:#93e5d7;background:#0d2430;border-radius:12px;padding:4px 10px;font:12px system-ui}
+select{background:#0d2430;color:#e1faff;border:1px solid #335368;padding:5px;border-radius:6px}
 </style>
-<header><b>◈ The Intelligency</b><label><input id="wiki" type="checkbox"> Wikipedia erlauben</label></header>
+<header><b>◈ The Intelligency</b><label>Stimme <select id="tone"><option value="0.81">Tief</option><option value="0.76">Sehr tief</option><option value="1">Natürlich</option></select></label><label title="Suchthemen gehen an DuckDuckGo, Bing und Wikipedia"><input id="web" type="checkbox"> Websuche erlauben</label></header>
 <canvas aria-label="Drehbare Ansicht der aktiven Komponenten"></canvas>
 <section><div id="state">Bereit</div><h1>I am the Intelligency.</h1>
-<div id="status" role="status">Die Begrüßung startet mit einem Klick. Danach kannst du sprechen.</div>
+<nav id="sources" aria-label="Suchtreffer"></nav><div id="status" role="status">Die Begrüßung startet mit einem Klick. Danach kannst du sprechen.</div>
 <button id="talk">Stimme aktivieren</button></section>
-<footer><span>Zum Drehen ziehen · Scrollen zum Zoomen</span><small>Voice / 0.2</small><span id="event">Mikrofon aus</span></footer>
+<footer><span>Zum Drehen ziehen · Scrollen zum Zoomen</span><small>Voice / 0.3</small><span id="event">Mikrofon aus</span></footer>
 <script src="/scene.js"></script><script src="/voice.js"></script>
 </html>
