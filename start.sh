@@ -1,4 +1,4 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")"
-python3 -m core.app
+exec .venv/bin/python -m core.app "$@"

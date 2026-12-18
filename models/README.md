@@ -1,2 +1,1 @@
-# Models
-Ollama serves qwen3:8b by default. Set INTELLIGENCY_MODEL to select another installed model. Hardware detection is planned.
+Lokale Verarbeitung mit faster-whisper base, Qwen3 8B über Ollama und Piper. INTELLIGENCY_MODEL für Installation und Start identisch setzen, um ein anderes Ollama-Modell zu verwenden.

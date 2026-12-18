@@ -1,2 +1,1 @@
-# Security
-Loopback-only interface, same-origin chat requests, bounded request size. Plugin execution is not implemented. Do not expose the prototype to the network.
+Nur lokal für einen Benutzer. Keine Portfreigabe. Lokale Daten sind unverschlüsselt. Keine Plugin-Ausführung. Bei aktiviertem Wikipedia-Schalter können auch falsch erkannte Suchbegriffe übertragen werden.

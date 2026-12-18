@@ -1,2 +1,1 @@
-# Learning
-Planned: approved-source research, source attribution, knowledge review and bounded scheduling. No autonomous execution is enabled in this scaffold.
+Manuelle Sprachanweisungen für Notizen und Wikipedia. Keine Hintergrundjobs. Quellen und Zusammenfassungen sind ungeprüft.

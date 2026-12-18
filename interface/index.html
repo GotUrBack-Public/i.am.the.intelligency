@@ -1,1 +1,30 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>The Intelligency</title><style>body{background:#080e19;color:#d4eaff;font:16px system-ui;margin:0}canvas{position:fixed;inset:0;z-index:-1}main{max-width:700px;margin:12vh auto;padding:24px;background:#0c1625e8;border:1px solid #386080;border-radius:20px}input,button{padding:12px;background:#14263a;color:white;border:1px solid #527ba1;border-radius:8px}input{width:65%}pre{white-space:pre-wrap}</style><canvas></canvas><main><h1>I am the Intelligency.</h1><p>LOCAL CORE · Neural interface prototype</p><pre id="log"></pre><form><input required placeholder="Speak your mind" aria-label="Message"><button>Send</button></form></main><script>const c=document.querySelector('canvas'),x=c.getContext('2d'),nodes=Array.from({length:35},()=>[Math.random(),Math.random()]);function draw(t){c.width=innerWidth;c.height=innerHeight;for(let i=0;i<nodes.length;i++){let [a,b]=nodes[i],p=a*c.width,q=b*c.height;x.fillStyle='#6dc9ff';x.beginPath();x.arc(p,q,3,0,7);x.fill();for(let j=i+1;j<nodes.length;j++){let [d,e]=nodes[j];if(Math.hypot(a-d,b-e)<.22){x.strokeStyle='rgba(80,170,255,'+(.12+.12*Math.sin(t/400+i))+')';x.beginPath();x.moveTo(p,q);x.lineTo(d*c.width,e*c.height);x.stroke()}}}requestAnimationFrame(draw)}requestAnimationFrame(draw);document.querySelector('form').onsubmit=async e=>{e.preventDefault();let i=e.target.querySelector('input'),b=e.target.querySelector('button'),m=i.value;i.value='';b.disabled=true;let l=document.querySelector('#log');l.textContent+='\nYou: '+m+'\n';try{let r=await fetch('/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:m})});if(!r.ok)throw Error();l.textContent+='Intelligency: '+(await r.json()).answer+'\n'}catch{l.textContent+='Local model unavailable.\n'}finally{b.disabled=false}};</script></html>
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Intelligency</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 50% 46%,#0b2132,#050b15 62%,#02060d);color:#e1faff;font:15px system-ui;height:100dvh;display:flex;flex-direction:column}
+header,footer{display:flex;align-items:center;justify-content:space-between;padding:18px 4vw;gap:14px;flex-wrap:wrap}
+b,small,#state{font:12px monospace;letter-spacing:2px;text-transform:uppercase;color:#92eadd}
+b{color:white;letter-spacing:3px}
+input{accent-color:#69fbe4}
+label{font-size:13px;color:#b1c6d6}
+canvas{width:100%;flex:1;min-height:180px;touch-action:none;cursor:grab}
+section{text-align:center;padding:0 12px}
+h1{font-size:clamp(21px,3vw,40px);font-weight:300;letter-spacing:-.03em;margin:8px}
+button{border:1px solid #8ffff0;background:#9bfde6;color:#05202a;padding:14px 32px;border-radius:32px;font:bold 15px system-ui;cursor:pointer;box-shadow:0 0 34px #5effda29}
+button:disabled{opacity:.55}
+#status{color:#bbcedf;font-size:14px;margin:9px auto 16px;max-width:680px;overflow-wrap:anywhere;max-height:14vh;overflow:auto}
+footer{color:#91a5bd;font-size:12px}
+@media(max-width:600px){header,footer{padding:12px}b{letter-spacing:1px}footer{justify-content:center}small{display:none}}
+</style>
+<header><b>◈ The Intelligency</b><label><input id="wiki" type="checkbox"> Wikipedia erlauben</label></header>
+<canvas aria-label="Drehbare Ansicht der aktiven Komponenten"></canvas>
+<section><div id="state">Bereit</div><h1>I am the Intelligency.</h1>
+<div id="status" role="status">Die Begrüßung startet mit einem Klick. Danach kannst du sprechen.</div>
+<button id="talk">Stimme aktivieren</button></section>
+<footer><span>Zum Drehen ziehen · Scrollen zum Zoomen</span><small>Voice / 0.2</small><span id="event">Mikrofon aus</span></footer>
+<script src="/scene.js"></script><script src="/voice.js"></script>
+</html>
