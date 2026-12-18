@@ -25,6 +25,20 @@ function showSources(rows){
   if(previews.childElementCount<2)panel(link.hostname,title,text||'',link.href)
  }
 }
+async function loadModels(){
+ const list=document.querySelector('#models')
+ try{
+  const result=await fetch('/models')
+  if(!result.ok)throw Error()
+  const data=await result.json()
+  model=data['Dialog und Code']
+  for(const [role,id] of Object.entries(data)){
+   const title=document.createElement('dt'), value=document.createElement('dd')
+   title.textContent=role;value.textContent=id;list.append(title,value)
+  }
+ }catch{list.textContent='Modellliste momentan nicht verfügbar.'}
+}
+loadModels()
 let player, first=true, recorder, timer, audioCtx, speaking=false
 function ready(message){
  if(!sources.childElementCount)previews.replaceChildren()
@@ -61,15 +75,20 @@ async function playVoice(encoded,intro){
  limiter.attack.value=.005;limiter.release.value=.23
  player.connect(bass).connect(clarity).connect(limiter).connect(audioCtx.destination)
  player.onended=()=>{
-  player=null;ready(intro?'Klicke auf Sprechen und danach auf Aufnahme beenden.':'Bereit für deine nächste Frage.')
+  level=0;articulation=0;player=null;ready(intro?'Klicke auf Sprechen und danach auf Aufnahme beenden.':'Bereit für deine nächste Frage.')
  }
  const output=audioCtx.createAnalyser()
  limiter.connect(output)
- const samples=new Uint8Array(256)
+ output.fftSize=1024
+ output.smoothingTimeConstant=.42
+ const spectrum=new Uint8Array(output.frequencyBinCount)
+ const samples=new Uint8Array(output.fftSize)
  const playing=player
  function amplitude(){
   if(playing!==player){level=0;return}
   output.getByteTimeDomainData(samples)
+  output.getByteFrequencyData(spectrum)
+  articulation=.55*articulation+.45*lipShape(spectrum,audioCtx.sampleRate)
   let sum=0
   for(const sample of samples)sum+=((sample-128)/128)**2
   level=Math.min(1,3.8*Math.sqrt(sum/samples.length))

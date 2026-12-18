@@ -1,4 +1,4 @@
-# The Intelligency · Voice 0.7
+# The Intelligency · Voice 0.8
 
 ## Windows
 
@@ -8,7 +8,7 @@
 curl.exe -fL https://raw.githubusercontent.com/GotUrBack-Public/i.am.the.intelligency/main/start.cmd -o "$HOME\Intelligency.cmd"; if ($LASTEXITCODE -eq 0) { & "$HOME\Intelligency.cmd" }
 ```
 
-Der Starter richtet Voice 0.7 im separaten Ordner i.am.the.intelligency-0.7 ein, lässt die vorherige Installation unverändert und installiert fehlendes Python 3.12 und Ollama über WinGet. Windows kann eine Bestätigung verlangen. Für den ersten Start Internet und mehrere GB Speicher einplanen. Den Starter behalten, die Desktop-Verknüpfung verweist darauf. Falls WinGet fehlt, den App-Installer im Microsoft Store aktualisieren. Der Windows-Ablauf ist noch nicht auf einem Windows-PC getestet.
+Der Starter richtet Voice 0.8 im separaten Ordner i.am.the.intelligency-0.8 ein, lässt die vorherige Installation unverändert und installiert fehlendes Python 3.12 und Ollama über WinGet. Windows kann eine Bestätigung verlangen. Für den ersten Start Internet und mehrere GB Speicher einplanen. Den Starter behalten, die Desktop-Verknüpfung verweist darauf. Falls WinGet fehlt, den App-Installer im Microsoft Store aktualisieren. Der Windows-Ablauf ist noch nicht auf einem Windows-PC getestet.
 
 ## Linux und macOS
 
@@ -60,7 +60,7 @@ Für Vorabinstallation ohne Oberfläche `bash install.sh` verwenden. Für ein an
 
 ## Gesicht und Recherche
 
-Die fünf Bereiche bilden einen Ring. Die Öffnung des Mundes folgt dem gemessenen Piper-Audiopegel. Sie ist keine phonetische Lippensynchronisation. Bei reduzierter Bewegung und Browser-Ersatzstimme bleibt der Mund ruhig. Die beiden Recherchefenster zeigen Suchauszüge. Erst ein Klick öffnet die Quelle im Browser. Auf schmalen Bildschirmen stehen die Vorschauen unter der Szene.
+Die fünf Bereiche bilden einen Ring. Die Mundöffnung folgt dem Piper-Audiopegel, die Lippenbreite dem Verhältnis tiefer und hoher Frequenzen. Sie ist keine phonetische Lippensynchronisation. Bei reduzierter Bewegung und Browser-Ersatzstimme bleibt der Mund ruhig. Die beiden Recherchefenster zeigen Suchauszüge. Erst ein Klick öffnet die Quelle im Browser. Auf schmalen Bildschirmen stehen die Vorschauen unter der Szene.
 
 ## Gesprächssteuerung ab 0.7
 
@@ -70,3 +70,12 @@ Die fünf Bereiche bilden einen Ring. Die Öffnung des Mundes folgt dem gemessen
 - „Ich heiße Kim“ oder „Nenn mich Kim“ setzt den Profilnamen. Eine Berufsangabe wie „Ich bin Mechaniker“ ändert ihn nicht.
 
 Ein neuer Windows-Ordner startet mit eigener Datenbank. Es gibt keine automatische Übernahme alter Gespräche.
+
+## Modellübersicht
+
+Oben unter „Modelle“ stehen die konfigurierten Modelle dieses Starts. Die Anzeige nennt auch das gewählte Ollama-Tag, unabhängig davon, ob die Gewichte nach einer Ruhephase noch im Speicher liegen. Ein gesetztes INTELLIGENCY_MODEL hat Vorrang.
+
+- Ein Qwen-Modell für Dialog, Zusammenfassung und Python-Entwürfe.
+- Whisper base über faster-whisper mit CPU INT8 und Silero VAD.
+- Piper de_DE-thorsten-medium für Antworten und en_US-ryan-medium für die Begrüßung.
+- Die Websuche, SQLite, Dateisuche und das Punktgesicht arbeiten ohne eigenes generatives Modell.

@@ -105,7 +105,7 @@ def turn(audio, online, emit):
 
 
 def say(text, emit, intro=False):
-    model = "en_US-ryan-medium" if intro else "de_DE-thorsten-medium"
+    model = setup.VOICES[1 if intro else 0]
     emit("voice", "Piper · " + model)
     try:
         audio = local.render(text, DATA / (model + ".onnx"))
@@ -117,6 +117,19 @@ def say(text, emit, intro=False):
 
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
+        if self.path == "/models" and self.headers.get("Host") == ORIGIN[7:]:
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(json.dumps({
+                "Dialog und Code": MODEL,
+                "Spracherkennung": "faster-whisper " + local.WHISPER + " · CPU INT8",
+                "Sprachfilter": "Silero VAD",
+                "Antworten": "Piper · " + setup.VOICES[0],
+                "Begrüßung": "Piper · " + setup.VOICES[1]
+            }).encode())
+            return
         files = {"/": ("index.html","text/html"), "/scene.js": ("scene.js","text/javascript"),
                  "/voice.js": ("voice.js","text/javascript")}
         if self.path not in files or self.headers.get("Host") != ORIGIN[7:]:

@@ -27,3 +27,10 @@ assert.equal(run('files.drafts[0]'),'new.py.txt')
 assert.equal(env.nextMouth(1,false,.8),0)
 assert.equal(env.nextMouth(.8,true,0),0)
 assert.ok(env.nextMouth(0,true,.4)>.3)
+const spectrum=new Uint8Array(512)
+spectrum[7]=180
+assert.ok(env.lipShape(spectrum,48000)<0)
+spectrum[7]=0
+spectrum[45]=180
+assert.ok(env.lipShape(spectrum,48000)>0)
+assert.equal(env.lipShape(new Uint8Array(512),44100),0)

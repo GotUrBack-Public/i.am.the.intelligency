@@ -137,7 +137,18 @@ function label(text,x,y,size,color,align='center',max=400){
  g.textAlign=align;g.textBaseline='middle';g.font=size+'px monospace'
  g.fillStyle=color;g.globalAlpha=1;g.fillText(text,x,y,max)
 }
-let mouth=0
+let mouth=0, articulation=0
+function lipShape(spectrum, sampleRate){
+ const step=sampleRate/(2*spectrum.length)
+ let low=0, high=0
+ for(let i=1;i<spectrum.length && i*step<3600;i++){
+  const f=i*step
+  if(f<120)continue
+  if(f<950)low+=spectrum[i]**2
+  else high+=spectrum[i]**2
+ }
+ return Math.max(-1,Math.min(1,(high-low*2)/(high+low*2+1)))
+}
 const portrait=[]
 function bell(v){return Math.exp(-v*v)}
 for(let i=1;i<94;i++){
@@ -153,7 +164,7 @@ for(let i=1;i<94;i++){
   const z=cos(a)*(.81-.19*y*y)+nose+.085*brow-.12*eye+.09*bell(lip/.068)*aperture+.09*bell((u-.4)/.2)*bell((y-.15)/.16)
   if(eye>.49||abs(lip)<.021*aperture)continue
   const shade=.32+.32*cos(a)+.21*brow+.3*nose-.47*eye+.3*bell(lip/.048)*aperture
-  portrait.push([x,y,z,shade,(lip>0?.14:-.045)*aperture*bell(lip/.22),.042*bell((y-.78)/.29)])
+  portrait.push([x,y,z,shade,(lip>0?.14:-.045)*aperture*bell(lip/.22),.064*bell((y-.78)/.33),x*bell(x/.27)*bell(lip/.12),brow])
  }
 }
 function nextMouth(previous,playing,volume){
@@ -164,22 +175,30 @@ function drawFace(cx,cy,r,time){
  const talking=active==='voice'&&leaf==='Ausgabe'
  mouth=nextMouth(mouth,talking&&!reduced,level)
  const turn=.095*sin(time*.00053)
- const blink=1-bell((time%5100-4870)/80)
+ const blink=1-bell(((time+380*sin(time*.00066))%4800-4300)/85)
+ const nod=.019*sin(time*.0013)+mouth*.033
+ const lift=active==='voice'&&leaf==='Mikrofon'?.038:mouth*.022
+ const breath=.013*sin(time*.00155)
  glow(cx,cy,r*1.56,'#11acd8',.22)
  g.fillStyle='#a1f7ff'
- for(const [x,y,z,shade,lip,jaw] of portrait){
-  const px=cx+r*(x+turn*(z-.45)), py=cy+r*(y+.17*(z-.68)+mouth*(lip+jaw))
+ for(const [x,y,z,shade,lip,jaw,width,brow] of portrait){
+  const px=cx+r*(x+turn*(z-.45)+width*articulation*mouth*.52), py=cy+r*(y+(.17+nod)*(z-.68)+mouth*(lip+jaw)-lift*brow+breath)
   g.globalAlpha=Math.min(1,shade)
   const s=Math.max(.85,r*.013*shade*1.5)
   g.fillRect(px,py,s,s)
  }
  for(const sign of [-1,1]){
-  const x=cx+r*(sign*.29+turn*.23),y=cy-.09*r
+  const x=cx+r*(sign*.29+turn*.23),y=cy+(-.09+breath)*r
   glow(x,y,r*.18,'#55ebff',blink*.6)
   g.fillStyle='#edffff';g.globalAlpha=.98
   for(let i=-12;i<=12;i++){
    const k=i/12
-   dot(x+k*r*.14,y+(.016*k*k-.022*k*sign)*r,Math.max(.5,r*.021*(1-k*k)*blink))
+   dot(x+k*r*.145,y+(.024*k*k-.011*k*sign)*r,Math.max(.45,r*.034*(1-k*k)*blink))
+  }
+  if(blink>.3){
+   const gaze=x+r*.024*sin(time*.0011)
+   g.fillStyle='#063c56';dot(gaze,y,r*.032*blink)
+   g.fillStyle='#a1ffff';dot(gaze-r*.008,y-r*.01,r*.011*blink)
   }
  }
 }

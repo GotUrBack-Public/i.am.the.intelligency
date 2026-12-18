@@ -56,6 +56,13 @@ class ServerTests(unittest.TestCase):
                 app.ThreadingHTTPServer(("127.0.0.1",0),app.Handler) as server:
             threading.Thread(target=server.serve_forever,daemon=True).start()
             try:
+                client = http.client.HTTPConnection(*server.server_address, timeout=4)
+                client.request("GET", "/models", headers={"Host":app.ORIGIN[7:]})
+                info = json.load(client.getresponse())
+                self.assertEqual(info["Dialog und Code"], app.MODEL)
+                self.assertIn("thorsten", info["Antworten"])
+                self.assertIn("ryan", info["Begrüßung"])
+                self.assertIn("base", info["Spracherkennung"])
                 def post(path, origin):
                     client = http.client.HTTPConnection(*server.server_address, timeout=4)
                     client.request("POST",path,b"sample",{"Origin":origin,"Host":app.ORIGIN[7:],"Content-Type":"audio/webm"})

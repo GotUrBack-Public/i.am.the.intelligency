@@ -58,12 +58,19 @@ main canvas{position:absolute;height:100%;inset:0;min-height:0}
  #previews>*{position:static;width:50%;animation:none;transform:none}
  #previews span{display:none}
 }
+
+details{position:relative;z-index:3;font-size:13px;color:#a6eee3}
+summary{cursor:pointer;padding:7px}
+#models{position:absolute;right:0;top:100%;margin:4px 0;background:#081624fa;padding:16px;border:1px solid #29605e;border-radius:12px;width:min(330px,90vw);box-shadow:0 12px 40px #000a}
+dt{color:#99abbc;font-size:12px}
+dd{margin:3px 0 11px;color:#ecffff;overflow-wrap:anywhere}
+@media(max-width:730px){#models{position:fixed;top:95px;right:5vw}}
 </style>
-<header><b>◈ The Intelligency</b><label>Stimme <select id="tone"><option value="0.81">Tief</option><option value="0.76">Sehr tief</option><option value="1">Natürlich</option></select></label><label title="Suchthemen gehen an DuckDuckGo, Bing und Wikipedia"><input id="web" type="checkbox"> Websuche erlauben</label></header>
+<header><b>◈ The Intelligency</b><label>Stimme <select id="tone"><option value="0.81">Tief</option><option value="0.76">Sehr tief</option><option value="1">Natürlich</option></select></label><label title="Suchthemen gehen an DuckDuckGo, Bing und Wikipedia"><input id="web" type="checkbox"> Websuche erlauben</label><details><summary>Modelle</summary><dl id="models"></dl></details></header>
 <main><canvas aria-label="Drehbare Ansicht der aktiven Komponenten"></canvas><aside id="previews" aria-label="Recherchevorschau"></aside></main>
 <section><div id="state">Bereit</div><h1>I am the Intelligency.</h1>
 <nav id="sources" aria-label="Suchtreffer"></nav><div id="status" role="status">Aktiviere die Stimme, um die Begrüßung zu hören.</div>
 <button id="talk">Stimme aktivieren</button></section>
-<footer><span>Ziehen · Zoomen · Doppelklick zum Zurücksetzen</span><small>Voice / 0.7</small><span id="event">Mikrofon aus</span></footer>
+<footer><span>Ziehen · Zoomen · Doppelklick zum Zurücksetzen</span><small>Voice / 0.8</small><span id="event">Mikrofon aus</span></footer>
 <script src="/scene.js"></script><script src="/voice.js"></script>
 </html>

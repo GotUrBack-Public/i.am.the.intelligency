@@ -8,6 +8,7 @@ from urllib.request import Request, urlopen
 
 HOST = "http://127.0.0.1:11434"
 service = None
+WHISPER = "base"
 
 
 def ensure_server():
@@ -27,9 +28,9 @@ def ensure_server():
 def recognizer():
     from faster_whisper import WhisperModel
     try:
-        return WhisperModel("base", device="cpu", compute_type="int8", local_files_only=True)
+        return WhisperModel(WHISPER, device="cpu", compute_type="int8", local_files_only=True)
     except (OSError, ValueError, RuntimeError):
-        return WhisperModel("base", device="cpu", compute_type="int8")
+        return WhisperModel(WHISPER, device="cpu", compute_type="int8")
 
 
 def hear(audio):
