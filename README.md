@@ -1,4 +1,4 @@
-# The Intelligency · Voice 0.5
+# The Intelligency · Voice 0.6
 
 ## Windows
 
@@ -8,7 +8,7 @@
 curl.exe -fL https://raw.githubusercontent.com/GotUrBack-Public/i.am.the.intelligency/main/start.cmd -o "$HOME\Intelligency.cmd"; if ($LASTEXITCODE -eq 0) { & "$HOME\Intelligency.cmd" }
 ```
 
-Der Starter richtet Voice 0.5 im separaten Ordner i.am.the.intelligency-0.5 ein, lässt die vorherige Installation unverändert und installiert fehlendes Python 3.12 und Ollama über WinGet. Windows kann eine Bestätigung verlangen. Für den ersten Start Internet und mehrere GB Speicher einplanen. Den Starter behalten, die Desktop-Verknüpfung verweist darauf. Falls WinGet fehlt, den App-Installer im Microsoft Store aktualisieren. Der Windows-Ablauf ist noch nicht auf einem Windows-PC getestet.
+Der Starter richtet Voice 0.6 im separaten Ordner i.am.the.intelligency-0.6 ein, lässt die vorherige Installation unverändert und installiert fehlendes Python 3.12 und Ollama über WinGet. Windows kann eine Bestätigung verlangen. Für den ersten Start Internet und mehrere GB Speicher einplanen. Den Starter behalten, die Desktop-Verknüpfung verweist darauf. Falls WinGet fehlt, den App-Installer im Microsoft Store aktualisieren. Der Windows-Ablauf ist noch nicht auf einem Windows-PC getestet.
 
 ## Linux und macOS
 
@@ -57,3 +57,7 @@ Für Vorabinstallation ohne Oberfläche `bash install.sh` verwenden. Für ein an
 ## Gesprächsprofil
 
 „Ich heiße Damian“ speichert den Namen separat in der lokalen Datenbank. „Wer bin ich?“ liest das Profil. „Vergiss meinen Namen“ löscht den Profileintrag, frühere Gespräche und Notizen bleiben erhalten. Bei erkannten Antwortschleifen versucht die App es einmal ohne Verlauf. Die Windows-Version startet mit einem neuen Datenordner.
+
+## Gesicht und Recherche
+
+Die fünf Bereiche bilden einen Ring. Die Öffnung des Mundes folgt dem gemessenen Piper-Audiopegel. Sie ist keine phonetische Lippensynchronisation. Bei reduzierter Bewegung und Browser-Ersatzstimme bleibt der Mund ruhig. Die beiden Recherchefenster zeigen Suchauszüge. Erst ein Klick öffnet die Quelle im Browser. Auf schmalen Bildschirmen stehen die Vorschauen unter der Szene.

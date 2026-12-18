@@ -24,3 +24,6 @@ for(const [id,name,key] of [
 assert.equal(run("hits.get('research/bing').failed"),true)
 assert.deepEqual([...env.branches('memory')[1]],['memory.db','older.json','a.json','b.json'])
 assert.equal(run('files.drafts[0]'),'new.py.txt')
+assert.equal(env.nextMouth(1,false,.8),0)
+assert.equal(env.nextMouth(.8,true,0),0)
+assert.ok(env.nextMouth(0,true,.4)>.3)

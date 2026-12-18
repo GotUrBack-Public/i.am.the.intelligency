@@ -1,19 +1,33 @@
 const talk=document.querySelector('#talk'), statusBox=document.querySelector('#status'),
  state=document.querySelector('#state'), web=document.querySelector('#web')
 const tone=document.querySelector('#tone'), sources=document.querySelector('#sources')
+const previews=document.querySelector('#previews')
+function panel(domain,title,excerpt,url){
+ const card=document.createElement(url?'a':'div')
+ if(url){card.href=url;card.target='_blank';card.rel='noopener noreferrer'}
+ for(const [tag,value] of [['small',domain],['strong',title],['span',excerpt]]){
+  const node=document.createElement(tag)
+  node.textContent=value
+  card.append(node)
+ }
+ previews.append(card)
+}
 function showSources(rows){
+ previews.replaceChildren()
  sources.replaceChildren()
- for(const {url,title} of rows){
+ for(const {url,title,text} of rows){
   const link=document.createElement('a')
   link.href=url
   if(link.protocol!=='https:')continue
   link.textContent=link.hostname;link.title=title
   link.target='_blank';link.rel='noopener noreferrer'
   sources.append(link)
+  if(previews.childElementCount<2)panel(link.hostname,title,text||'',link.href)
  }
 }
 let player, first=true, recorder, timer, audioCtx, speaking=false
 function ready(message){
+ if(!sources.childElementCount)previews.replaceChildren()
  signal('','Mikrofon aus');state.textContent='Bereit';statusBox.textContent=message
  talk.disabled=false;talk.textContent='Sprechen';web.disabled=false
 }
@@ -56,7 +70,9 @@ async function playVoice(encoded,intro){
  function amplitude(){
   if(playing!==player){level=0;return}
   output.getByteTimeDomainData(samples)
-  level=Math.max(0,Math.max(...samples)/128-1)
+  let sum=0
+  for(const sample of samples)sum+=((sample-128)/128)**2
+  level=Math.min(1,3.8*Math.sqrt(sum/samples.length))
   requestAnimationFrame(amplitude)
  }
  signal('voice','Ausgabe')
@@ -77,8 +93,14 @@ async function processAudio(blob,online,intro=false){
   const lines=buffer.split('\n');buffer=lines.pop()
   for(const line of lines){
    const [id,name]=JSON.parse(line)
+   if(id==='research'&&name==='Websuche'){
+    previews.replaceChildren()
+    panel('Websuche','DuckDuckGo · Bing','Suche läuft …')
+    panel('Nachschlagen','Wikipedia','Suche läuft …')
+   }
    if(id==='tree'){updateTree(name);continue}
    if(id==='sources'){showSources(name);continue}
+   if(id==='sound'&&!sources.childElementCount)previews.replaceChildren()
    if(id==='sound')return playVoice(name,intro)
    if(id==='answer')return speak(name,intro)
    if(id==='error')return ready(name)
@@ -108,7 +130,7 @@ talk.onclick=async()=>{
  let stream
  try{
   stream=await navigator.mediaDevices.getUserMedia({audio:true})
-  sources.replaceChildren()
+  previews.replaceChildren();sources.replaceChildren()
   const online=web.checked, chunks=[]
   recorder=new MediaRecorder(stream)
   recorder.ondataavailable=e=>chunks.push(e.data)

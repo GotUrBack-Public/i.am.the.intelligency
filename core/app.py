@@ -63,7 +63,7 @@ def turn(audio, online, emit):
         sources = search.collect(topic[:350], emit)
         if not sources:
             return "Keine verwertbaren Suchtreffer. Bitte versuche es später erneut."
-        emit("sources", [{"url": x["url"], "title": x["title"] or x["domain"]} for x in sources])
+        emit("sources", [{"url": x["url"], "title": x["title"] or x["domain"], "text": x["text"][:145]} for x in sources])
         notes = [{k:v for k,v in x.items() if k != "url"} for x in sources]
         context = []
     coding = action.startswith(("programm", "erstelle"))

@@ -137,6 +137,53 @@ function label(text,x,y,size,color,align='center',max=400){
  g.textAlign=align;g.textBaseline='middle';g.font=size+'px monospace'
  g.fillStyle=color;g.globalAlpha=1;g.fillText(text,x,y,max)
 }
+let mouth=0
+const portrait=[]
+function bell(v){return Math.exp(-v*v)}
+for(let i=1;i<94;i++){
+ const y=-1+2*i/94
+ const width=.76*Math.sqrt(1-y*y)*(1-.21*Math.max(0,y))
+ for(let j=-55;j<=55;j++){
+  const a=j*1.52/55,x=sin(a)*width,u=abs(x)
+  const eye=bell((u-.29)/.19)*bell((y+.08)/.085)
+  const brow=bell((u-.3)/.22)*bell((y+.21-.24*(.32-u))/.065)
+  const nose=.24*bell(x/.108)*bell((y-.08)/.29)+.12*bell(x/.145)*bell((y-.216)/.072)
+  const lip=y-.448+.04*bell(x/.24)-.012*cos(31*x)
+  const aperture=bell(x/.202)
+  const z=cos(a)*(.81-.19*y*y)+nose+.085*brow-.12*eye+.09*bell(lip/.068)*aperture+.09*bell((u-.4)/.2)*bell((y-.15)/.16)
+  if(eye>.49||abs(lip)<.021*aperture)continue
+  const shade=.32+.32*cos(a)+.21*brow+.3*nose-.47*eye+.3*bell(lip/.048)*aperture
+  portrait.push([x,y,z,shade,(lip>0?.14:-.045)*aperture*bell(lip/.22),.042*bell((y-.78)/.29)])
+ }
+}
+function nextMouth(previous,playing,volume){
+ if(!playing||volume<.025)return 0
+ return previous*.38+Math.min(1,volume*1.8)*.62
+}
+function drawFace(cx,cy,r,time){
+ const talking=active==='voice'&&leaf==='Ausgabe'
+ mouth=nextMouth(mouth,talking&&!reduced,level)
+ const turn=.095*sin(time*.00053)
+ const blink=1-bell((time%5100-4870)/80)
+ glow(cx,cy,r*1.56,'#11acd8',.22)
+ g.fillStyle='#a1f7ff'
+ for(const [x,y,z,shade,lip,jaw] of portrait){
+  const px=cx+r*(x+turn*(z-.45)), py=cy+r*(y+.17*(z-.68)+mouth*(lip+jaw))
+  g.globalAlpha=Math.min(1,shade)
+  const s=Math.max(.85,r*.013*shade*1.5)
+  g.fillRect(px,py,s,s)
+ }
+ for(const sign of [-1,1]){
+  const x=cx+r*(sign*.29+turn*.23),y=cy-.09*r
+  glow(x,y,r*.18,'#55ebff',blink*.6)
+  g.fillStyle='#edffff';g.globalAlpha=.98
+  for(let i=-12;i<=12;i++){
+   const k=i/12
+   dot(x+k*r*.14,y+(.016*k*k-.022*k*sign)*r,Math.max(.5,r*.021*(1-k*k)*blink))
+  }
+ }
+}
+
 let last=-100
 function frame(t){
  requestAnimationFrame(frame)
@@ -149,8 +196,8 @@ function frame(t){
  }
  g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h)
  locations.length=0
- const cx=w/2,cy=h/2,tall=w/h<1.27||w<730,compact=w<730
- const r=Math.min(w*(tall?.147:.095),h*(tall?.119:.21))
+ const cx=w/2,cy=h*.517,tall=w/h<1.42||w<760,compact=w<730
+ const orbit=Math.min(w*(tall?.318:.238),h*(tall?.31:.395)),r=orbit/2.18
  const time=reduced?0:t
  for(const [x,y,z] of dust){
   g.fillStyle='#98ccff';g.globalAlpha=z*.43
@@ -174,29 +221,32 @@ function frame(t){
  }
  const layout=parts.map(([id,title,color],i)=>{
   const sign=i%2?-1:1, row=i<=2?-1:1
-  const x=i?cx+sign*w*(tall?.235:.206):cx,y=i?cy+row*h*(tall?.262:.239):cy
+  const angle=[0,-1,1,-2,2][i]*tau/5
+  const x=cx+sin(angle)*orbit,y=cy-cos(angle)*orbit
   const [folder,items]=i?branches(id):['',[model]]
   const power=Math.max(active===id?1:0,...items.map(name=>heat(id,name)))
-  const radius=r*(i?.54:1)
+  const radius=r*.485
+  const originX=cx+sin(angle)*r*1.06,originY=cy-cos(angle)*r*1.06
+  thread(originX,originY,x,y,color,power,time,.1)
   if(i){
    for(let j=-3;j<=3;j++){
     const delta=j*r*.055
-    thread(cx,cy+delta,x,y-delta,color,j===0?power:0,time,i*.21)
+    thread(originX,originY+delta,x,y-delta,color,0,time,i*.21)
    }
-   const rootX=tall?x-sign*w*.17:x+sign*w*.095,rootY=tall?y+row*h*.092:y
+   const rootX=tall?cx+sign*w*.12:cx+sign*w*.302,rootY=cy+row*h*(tall?.344:.241)
    const fileTree=id==='memory'||id==='code'
    const folderPower=fileTree?Math.max(0,...items.slice(1).map(key=>heat(id,key))):power
    thread(x,y,rootX,rootY,color,folderPower,time,0)
    g.fillStyle=color;g.globalAlpha=1;dot(rootX,rootY,3)
    const dist=Math.min(34,h*(tall?.03:.055))
    if(!tall)label(folder,rootX,rootY+16,11,color,'center',w*.09)
-   else label(folder,x,rootY-row*10,10,color,'center',w*.28)
+   else label(folder,cx+sign*w*.32,rootY-row*12,10,color,'center',w*.21)
    items.forEach((name,j)=>{
     const key=heat(id,name),error=hits.get(id+'/'+name)?.failed
     const ink=error?'#ff7858':color
-    const u=tall?x-sign*w*.056:rootX+sign*w*.083
-    const v=tall?rootY+row*(12+(items.length-1-j)*dist):rootY+(j-(items.length-1)/2)*dist
-    const direct=(id==='memory'||id==='code')&&j===0
+    const u=tall?cx+sign*w*.205:rootX+sign*w*.083
+    const v=tall?rootY+row*(3+(items.length-1-j)*dist):rootY+(j-(items.length-1)/2)*dist
+    const direct=!tall&&(id==='memory'||id==='code')&&j===0
     thread(direct?x:rootX,direct?y:rootY,u,v,ink,key,time,j*.12)
     if(key)glow(u,v,17,ink,key*.86)
     g.fillStyle=ink;g.globalAlpha=key?1:.74;dot(u,v,key?4:2.4)
@@ -207,12 +257,13 @@ function frame(t){
   }
   return {x,y,id,title,color,radius,power,i}
  })
+ drawFace(cx,cy,r*1.06,time)
  for(const {x,y,id,title,color,radius,power,i} of layout){
   const pulse=reduced?0:.014*sin(time*.0017+i)+power*.043*sin(time*.007)+(id==='voice'?level*.19:0)
   brain(x,y,radius*zoom*(1+pulse)*.94,color,!i,power,time,i%2?-.38:.18)
   const below=tall&&i>2?-1:1
   label(title.toUpperCase(),x,y+below*(radius*1.02+11),compact?10:13,color)
-  if(!i&&!tall&&r>92)label(model,x,y+radius*1.02+29,11,'#c0d0dc')
+  if(!i&&!tall)label(model,x+radius+16,y,11,'#c0d0dc','left')
  }
 }
 requestAnimationFrame(frame)

@@ -40,12 +40,30 @@ footer{border-top:1px solid #82edd91a;gap:6px;padding:12px 4vw}
  canvas{min-height:340px}header,footer{padding-block:10px}
  h1{font-size:20px;margin:4px}#status{margin:4px auto 8px}
 }
+
+main{flex:1;display:flex;position:relative;min-height:450px}
+main canvas{position:absolute;height:100%;inset:0;min-height:0}
+#previews>*{position:absolute;left:3%;top:50%;width:21%;transform:translateY(-50%);background:linear-gradient(135deg,#102438ef,#041321e6);border:1px solid #6be4f44f;border-radius:10px;box-shadow:0 10px 30px #0006;overflow:hidden;text-decoration:none;color:#dbfaff;animation:float 7s ease-in-out infinite alternate}
+#previews>*:nth-child(2){left:auto;right:3%;animation-delay:-5s}
+#previews>*:is(:hover,:focus){animation-play-state:paused;border-color:#76fff1}
+#previews small,#previews strong,#previews span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:7px 12px;font-size:12px}
+#previews small{font-size:10px;background:#1f425977;letter-spacing:1px}
+#previews small:before{content:'● ● ●   ';color:#70e7d0}
+#previews span{color:#a1bdd0;padding-top:0}
+@keyframes float{from{transform:translate(-3%,-58%) rotate(-1deg)}to{transform:translate(4%,-42%) rotate(1deg)}}
+@media(prefers-reduced-motion:reduce){#previews>*{animation:none}}
+@media(max-width:980px),(max-aspect-ratio:6/5){
+ main{flex-direction:column}main canvas{position:relative;flex:1;min-height:450px}
+ #previews{display:flex;gap:6px;padding:0 6px}
+ #previews>*{position:static;width:50%;animation:none;transform:none}
+ #previews span{display:none}
+}
 </style>
 <header><b>◈ The Intelligency</b><label>Stimme <select id="tone"><option value="0.81">Tief</option><option value="0.76">Sehr tief</option><option value="1">Natürlich</option></select></label><label title="Suchthemen gehen an DuckDuckGo, Bing und Wikipedia"><input id="web" type="checkbox"> Websuche erlauben</label></header>
-<canvas aria-label="Drehbare Ansicht der aktiven Komponenten"></canvas>
+<main><canvas aria-label="Drehbare Ansicht der aktiven Komponenten"></canvas><aside id="previews" aria-label="Recherchevorschau"></aside></main>
 <section><div id="state">Bereit</div><h1>I am the Intelligency.</h1>
 <nav id="sources" aria-label="Suchtreffer"></nav><div id="status" role="status">Aktiviere die Stimme, um die Begrüßung zu hören.</div>
 <button id="talk">Stimme aktivieren</button></section>
-<footer><span>Ziehen · Zoomen · Doppelklick zum Zurücksetzen</span><small>Voice / 0.5</small><span id="event">Mikrofon aus</span></footer>
+<footer><span>Ziehen · Zoomen · Doppelklick zum Zurücksetzen</span><small>Voice / 0.6</small><span id="event">Mikrofon aus</span></footer>
 <script src="/scene.js"></script><script src="/voice.js"></script>
 </html>
