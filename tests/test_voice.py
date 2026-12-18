@@ -68,3 +68,21 @@ class ServerTests(unittest.TestCase):
                 self.assertEqual(len(app.store.history(app.DATA)),2)
             finally:
                 server.shutdown()
+
+
+class InventoryTests(unittest.TestCase):
+    def test_inventory(self):
+        import os
+        with tempfile.TemporaryDirectory() as tmp, patch.object(app, "DATA", Path(tmp)):
+            directory = Path(tmp) / "knowledge"
+            directory.mkdir()
+            for i in range(5):
+                path = directory / (str(i) * 32 + ".json")
+                path.write_text("private")
+                os.utime(path, (i,i))
+            (directory / "other.json").write_text("private")
+            (directory / ("b"*32 + ".json")).symlink_to(directory / "other.json")
+            tree = app.inventory()
+            self.assertEqual(tree["knowledge"], [str(i)*32+".json" for i in [4,3,2]])
+            self.assertEqual(tree["drafts"], [])
+            self.assertNotIn("private", str(tree))

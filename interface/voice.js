@@ -49,7 +49,19 @@ async function playVoice(encoded,intro){
  player.onended=()=>{
   player=null;ready(intro?'Klicke auf Sprechen und danach auf Aufnahme beenden.':'Bereit für deine nächste Frage.')
  }
+ const output=audioCtx.createAnalyser()
+ limiter.connect(output)
+ const samples=new Uint8Array(256)
+ const playing=player
+ function amplitude(){
+  if(playing!==player){level=0;return}
+  output.getByteTimeDomainData(samples)
+  level=Math.max(0,Math.max(...samples)/128-1)
+  requestAnimationFrame(amplitude)
+ }
+ signal('voice','Ausgabe')
  player.start()
+ amplitude()
  state.textContent='Spricht';talk.disabled=false;talk.textContent='Stimme stoppen'
 }
 async function processAudio(blob,online,intro=false){
@@ -65,6 +77,7 @@ async function processAudio(blob,online,intro=false){
   const lines=buffer.split('\n');buffer=lines.pop()
   for(const line of lines){
    const [id,name]=JSON.parse(line)
+   if(id==='tree'){updateTree(name);continue}
    if(id==='sources'){showSources(name);continue}
    if(id==='sound')return playVoice(name,intro)
    if(id==='answer')return speak(name,intro)

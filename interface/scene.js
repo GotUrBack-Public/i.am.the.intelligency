@@ -1,88 +1,218 @@
-const canvas=document.querySelector('canvas'), ctx=canvas.getContext('2d')
+// Orthographic projection of paired, folded cortical surfaces.
+const canvas=document.querySelector('canvas'), g=canvas.getContext('2d')
 const parts=[
- ['core','Planung',0,0,'#83ffe1',1.28],
- ['voice','Sprache',-1.95,-.94,'#77caff',.82],
- ['memory','Gedächtnis',1.95,-.94,'#b3a2ff',.82],
- ['research','Recherche',-1.95,.94,'#68e4ed',.82],
- ['code','Code',1.95,.94,'#ffb78d',.82]
+ ['core','Planung','#74ffdf'],['voice','Sprache','#69dcff'],
+ ['memory','Gedächtnis','#bc9aff'],['research','Recherche','#64ecbb'],['code','Code','#ffb074']
 ]
-let active='', leaf='', yaw=.28, tilt=.12, zoom=1, drag=false, level=0
+const {sin,cos,PI,abs}=Math, tau=2*PI
+let seed=741
+function random(){seed=(1664525*seed+1013904223)>>>0;return seed/4294967296}
+const dust=Array.from({length:1050},()=>[random(),random(),random()])
+let files={knowledge:[],drafts:[]}, model='Qwen', level=0, active='', leaf=''
+const hits=new Map(), locations=[]
+function updateTree(tree){
+ files={knowledge:tree.knowledge.slice(0,3),drafts:tree.drafts.slice(0,3)}
+ model=tree.model
+}
 function signal(id,name){
- active=id; leaf=name
- document.querySelector('#event').textContent=name
+ active=id
+ leaf=name.split(' · ')[0]
+ if(id==='voice'){
+  if(name.startsWith('Mikrofon'))leaf='Mikrofon'
+  else if(name.startsWith('Piper'))leaf='Piper'
+  else if(name!=='Whisper')leaf='Ausgabe'
+ }
+ if(id==='core'||(id==='code'&&!name.endsWith('.txt')))model=name
+ const dir=name.endsWith('.json')?'knowledge':name.endsWith('.py.txt')?'drafts':null
+ if(dir)files[dir]=[name,...files[dir].filter(f=>f!==name)].slice(0,3)
+ if(id)hits.set(id+'/'+leaf,{at:performance.now(),failed:name.includes('nicht verfügbar')})
+ document.querySelector('#event').textContent=(dir?'data/'+dir+'/':'')+name
 }
-canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag=true}
-canvas.onlostpointercapture=()=>drag=false
-canvas.onpointermove=e=>{if(drag){yaw+=e.movementX*.01;tilt+=e.movementY*.01}}
-canvas.onwheel=e=>{e.preventDefault();zoom=Math.min(1.65,Math.max(.65,zoom-e.deltaY*.001))}
-const {sin,cos,PI}=Math
-const cloud=[]
-for(let side of [-1,1])for(let i=0;i<590;i++){
- const a=i*2.39996, b=Math.acos(1-2*(i+.5)/590)
- const p=sin(b)*cos(a), q=cos(b), z=sin(a)*sin(b)
- const f=1+.09*sin(13*p+3*cos(4*z))*cos(11*q+z*4)+.04*cos(22*z)
- cloud.push([side*(.35+.32*p*f),.54*q*f+.09*z,.72*z*f])
+function branches(id){
+ switch(id){
+ case 'voice':return ['Audio',['Mikrofon','Whisper','Piper','Ausgabe']]
+ case 'memory':return ['knowledge/',['memory.db',...files.knowledge]]
+ case 'research':return ['Websuche',['duckduckgo','bing','Wikipedia']]
+ case 'code':return ['drafts/',[model,...files.drafts]]
+ }
 }
-function line(x,y,u,v){
- ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(u,v);ctx.stroke()
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+let yaw=.09, tilt=-.95, zoom=1, drag=null
+canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY]}
+canvas.onlostpointercapture=()=>drag=null
+canvas.onpointermove=e=>{
+ if(drag){
+  yaw+=(e.clientX-drag[0])*.009;tilt+=(e.clientY-drag[1])*.009
+  drag=[e.clientX,e.clientY]
+ }else{
+  const hit=locations.find(([x,y])=>Math.hypot(e.offsetX-x,e.offsetY-y)<16)
+  canvas.title=hit?hit[2]:''
+ }
 }
-function dot(x,y,r){
- ctx.beginPath();ctx.arc(x,y,r,0,PI*2);ctx.fill()
+function resetScene(){yaw=.09;tilt=-.95;zoom=1}
+canvas.ondblclick=resetScene
+canvas.onwheel=e=>{e.preventDefault();zoom=Math.max(.65,Math.min(1.34,zoom-e.deltaY*.001))}
+function surface(n,m){
+ const points=[],edges=[]
+ for(const side of [-1,1]){
+  const start=points.length
+  for(let i=0;i<=n;i++)for(let j=0;j<m;j++){
+   const a=PI*(i+.1)/(n+.2), b=tau*j/m
+   const x=sin(a)*cos(b), y=cos(a), z=sin(a)*sin(b)
+   // Interlocking sulci, a central fissure and a narrower temporal lobe.
+   const fold=sin(15*z+2.6*sin(4*y+2*x)+1.2*sin(7*x+side))+1.1*cos(12*x+2.4*sin(5*y+z)+side)
+   const f=.94+.085*Math.tanh(fold*1.7)+.035*sin(16*y+4*x+z)
+   const u=side*(.014+.92*(x>0?.11+.89*x:.11*(1+x))*(.96-.10*y)*f)
+   const index=points.length
+   points.push([u,.73*y*f+.08*z+.07*x, .94*z*f*(1-.12*y),fold])
+   edges.push([index,start+i*m+(j+1)%m])
+   if(i)edges.push([index,index-m])
+  }
+ }
+ return {points,edges}
+}
+const big=surface(45,76), small=surface(25,42)
+function dot(x,y,r){g.beginPath();g.arc(x,y,r,0,tau);g.fill()}
+function glow(x,y,r,color,strength){
+ const fill=g.createRadialGradient(x,y,0,x,y,r)
+ fill.addColorStop(0,color);fill.addColorStop(1,'transparent')
+ g.globalAlpha=strength;g.fillStyle=fill;g.fillRect(x-r,y-r,r*2,r*2)
+}
+function line(x,y,u,v){g.beginPath();g.moveTo(x,y);g.lineTo(u,v);g.stroke()}
+function brain(x,y,r,color,main,pulse,t,offset){
+ const mesh=main?big:small
+ const a=yaw+offset+(reduced?0:.18*sin(t*.00035))
+ const ca=cos(a),sa=sin(a),ct=cos(tilt),st=sin(tilt)
+ glow(x,y,r*1.75,color,.18+.18*pulse)
+ g.strokeStyle=g.fillStyle=color
+ const pos=mesh.points.map(([u,v,w,fold])=>{
+  const z=w*ca-u*sa, depth=v*st+z*ct
+  const k=r*(1+.09*depth)
+  return [x+k*(u*ca+w*sa),y+k*(v*ct-z*st),depth,fold]
+ })
+ g.lineWidth=main?.85:.7
+ const layers=[[],[],[],[],[]]
+ for(const edge of mesh.edges){
+  const point=pos[edge[0]]
+  layers[Math.min(4,Math.max(0,Math.floor(1.6+2.5*point[2]+.63*point[3])))].push(edge)
+ }
+ for(let layer=0;layer<5;layer++){
+  g.globalAlpha=[.06,.12,.23,.39,.66][layer]*(1+.4*pulse)
+  g.beginPath()
+  for(const [i,j] of layers[layer]){
+   const [px,py]=pos[i]
+   g.moveTo(px,py);g.lineTo(pos[j][0],pos[j][1])
+  }
+  g.stroke()
+ }
+ for(let i=0;i<pos.length;i+=3){
+  const [px,py,d,f]=pos[i]
+  if(d<-.1||f<-.75)continue
+  g.globalAlpha=.5+.46*Math.min(1,abs(d))
+  const size=i%39===0?2.45:1.04
+  g.fillRect(px,py,size,size)
+ }
+}
+function thread(x,y,u,v,color,energy,t,seedValue){
+ g.strokeStyle=g.fillStyle=color
+ const mid=(x+u)/2
+ function point(k){
+  const j=1-k
+  return [x*j*j*j+3*mid*k*j+u*k*k*k,y+(v-y)*k*k*(3-2*k)]
+ }
+ g.lineWidth=1;g.globalAlpha=.32+.5*energy;g.beginPath();g.moveTo(x,y)
+ g.bezierCurveTo(mid,y,mid,v,u,v);g.stroke()
+ if(!energy||reduced)return
+ const p=(t*.0014+seedValue)%1
+ g.globalAlpha=.84*energy;g.beginPath()
+ for(let i=0;i<=40;i++){
+  const k=i/40,[a,b]=point(k)
+  g.lineTo(a,b+sin(i*45+t*.03)*sin(k*PI)*4)
+ }
+ g.stroke()
+ const [a,b]=point(p)
+ glow(a,b,13,color,.9*energy);g.globalAlpha=energy;g.fillStyle='white';dot(a,b,2.4)
+}
+function label(text,x,y,size,color,align='center',max=400){
+ g.textAlign=align;g.textBaseline='middle';g.font=size+'px monospace'
+ g.fillStyle=color;g.globalAlpha=1;g.fillText(text,x,y,max)
 }
 let last=-100
 function frame(t){
  requestAnimationFrame(frame)
- if(t-last<32)return
+ if(t-last<(active?33:65))return
  last=t
  const w=canvas.clientWidth,h=canvas.clientHeight,d=Math.min(devicePixelRatio,2)
+ if(w<10||h<10)return
  if(canvas.width!==Math.round(w*d)||canvas.height!==Math.round(h*d)){
   canvas.width=Math.round(w*d);canvas.height=Math.round(h*d)
  }
- ctx.setTransform(d,0,0,d,w/2,h/2);ctx.clearRect(-w/2,-h/2,w,h)
- const s=Math.min(w/7.6,h/3.95), narrow=w/h<1.38
- const spin=yaw+(matchMedia('(prefers-reduced-motion: reduce)').matches?0:t*.000095)
- ctx.textAlign='center'
- for(const [id,title,X,Y,color,size] of parts){
-  const on=active===id,x=X*s,y=Y*(narrow?h*.31:s), r=s*size*zoom*(on?1.06+.04*sin(t/95)+level*.18:1)
-  ctx.strokeStyle=ctx.fillStyle=color
-  if(X){
-   ctx.globalAlpha=on?.8:.22
-   line(0,0,x,y)
-   if(on){const k=t%1000/1000;dot(k*x,k*y,3)}
-   for(let i=-1;i<=1;i++){
-    const u=x+Math.sign(x)*s*1.04,v=y+i*.42*s
-    ctx.globalAlpha=on&&i===0?1:.27
-    line(x,y,u,v);dot(u,v,on&&i===0?4:2)
-    for(let j of [-1,1]){
-     const a=u+Math.sign(x)*.48*s,b=v+j*.14*s
-     line(u,v,a,b);dot(a,b,1.6)
-     if(on&&i===0){const k=t%700/700;dot(u+k*(a-u),v+k*(b-v),2.5)}
-    }
+ g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h)
+ locations.length=0
+ const cx=w/2,cy=h/2,tall=w/h<1.27||w<730,compact=w<730
+ const r=Math.min(w*(tall?.147:.095),h*(tall?.119:.21))
+ const time=reduced?0:t
+ for(const [x,y,z] of dust){
+  g.fillStyle='#98ccff';g.globalAlpha=z*.43
+  g.fillRect(x*w,y*h,z*1.6,z*1.6)
+ }
+ g.strokeStyle='#5eaea9';g.lineWidth=.8
+ for(const scale of [1.32,1.39,1.78,2.18]){
+  g.globalAlpha=scale>1.5?.11:.32
+  g.beginPath();g.arc(cx,cy,r*scale,0,tau);g.stroke()
+ }
+ for(let i=0;i<120;i++){
+  const a=i*tau/120+time*.00003, k=i%10===0?1.47:1.405
+  g.globalAlpha=i%10===0?.85:.38
+  line(cx+cos(a)*r*1.36,cy+sin(a)*r*1.36,cx+cos(a)*r*k,cy+sin(a)*r*k)
+ }
+ for(const [key,value] of hits)if(t-value.at>1700)hits.delete(key)
+ function heat(id,key){
+  const hit=hits.get(id+'/'+key)
+  if(active===id&&key===leaf)return 1
+  return hit?Math.max(0,1-(t-hit.at)/1700):0
+ }
+ const layout=parts.map(([id,title,color],i)=>{
+  const sign=i%2?-1:1, row=i<=2?-1:1
+  const x=i?cx+sign*w*(tall?.235:.206):cx,y=i?cy+row*h*(tall?.262:.239):cy
+  const [folder,items]=i?branches(id):['',[model]]
+  const power=Math.max(active===id?1:0,...items.map(name=>heat(id,name)))
+  const radius=r*(i?.54:1)
+  if(i){
+   for(let j=-3;j<=3;j++){
+    const delta=j*r*.055
+    thread(cx,cy+delta,x,y-delta,color,j===0?power:0,time,i*.21)
    }
+   const rootX=tall?x-sign*w*.17:x+sign*w*.095,rootY=tall?y+row*h*.092:y
+   const fileTree=id==='memory'||id==='code'
+   const folderPower=fileTree?Math.max(0,...items.slice(1).map(key=>heat(id,key))):power
+   thread(x,y,rootX,rootY,color,folderPower,time,0)
+   g.fillStyle=color;g.globalAlpha=1;dot(rootX,rootY,3)
+   const dist=Math.min(34,h*(tall?.03:.055))
+   if(!tall)label(folder,rootX,rootY+16,11,color,'center',w*.09)
+   else label(folder,x,rootY-row*10,10,color,'center',w*.28)
+   items.forEach((name,j)=>{
+    const key=heat(id,name),error=hits.get(id+'/'+name)?.failed
+    const ink=error?'#ff7858':color
+    const u=tall?x-sign*w*.056:rootX+sign*w*.083
+    const v=tall?rootY+row*(12+(items.length-1-j)*dist):rootY+(j-(items.length-1)/2)*dist
+    const direct=(id==='memory'||id==='code')&&j===0
+    thread(direct?x:rootX,direct?y:rootY,u,v,ink,key,time,j*.12)
+    if(key)glow(u,v,17,ink,key*.86)
+    g.fillStyle=ink;g.globalAlpha=key?1:.74;dot(u,v,key?4:2.4)
+    const display=name.length>17?name.slice(0,6)+'…'+name.slice(-7):name
+    label(display,u+sign*9,v,compact?10:12,key?ink:'#a7bccb',sign===1?'left':'right',tall?w*.26:w*.095-14)
+    locations.push([u,v,name])
+   })
   }
-  ctx.globalAlpha=on?.44:.17
-  const glow=ctx.createRadialGradient(x,y,0,x,y,r)
-  glow.addColorStop(0,color);glow.addColorStop(1,'transparent')
-  ctx.fillStyle=glow;dot(x,y,r);ctx.fillStyle=color
-  let prev=[]
-  for(let [a,b,c] of cloud){
-   const u=a*cos(spin)+c*sin(spin), z=c*cos(spin)-a*sin(spin)
-   const v=b*cos(tilt)-z*sin(tilt),depth=b*sin(tilt)+z*cos(tilt)
-   const scale=r/(1-depth*.24),px=x+u*scale,py=y+v*scale
-   ctx.globalAlpha=Math.min(1,(.54+depth*.56)*(on?1.45:1))
-   const radius=Math.max(.56,scale*.012)
-   ctx.fillRect(px,py,radius,radius)
-   const neighbor=prev[prev.length-34]
-   if(neighbor&&Math.hypot(neighbor[0]-px,neighbor[1]-py)<r*.17){
-    ctx.globalAlpha*=.34;line(px,py,...neighbor)
-   }
-   prev.push([px,py])
-  }
-  ctx.globalAlpha=1;ctx.font='13px system-ui'
-  ctx.fillText(title,x,y+size*s*.64+14)
-  if(on&&X&&!narrow){
-   ctx.font='11px monospace';ctx.fillText(leaf.length>19?leaf.slice(0,10)+'…'+leaf.slice(-7):leaf,x+Math.sign(x)*s*1.03,y-s*.65)
-  }
+  return {x,y,id,title,color,radius,power,i}
+ })
+ for(const {x,y,id,title,color,radius,power,i} of layout){
+  const pulse=reduced?0:.014*sin(time*.0017+i)+power*.043*sin(time*.007)+(id==='voice'?level*.19:0)
+  brain(x,y,radius*zoom*(1+pulse)*.94,color,!i,power,time,i%2?-.38:.18)
+  const below=tall&&i>2?-1:1
+  label(title.toUpperCase(),x,y+below*(radius*1.02+11),compact?10:13,color)
+  if(!i&&!tall&&r>92)label(model,x,y+radius*1.02+29,11,'#c0d0dc')
  }
 }
 requestAnimationFrame(frame)

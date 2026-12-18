@@ -1,4 +1,4 @@
-# The Intelligency · Voice 0.3
+# The Intelligency · Voice 0.4
 
 Sprachprototyp für Linux und macOS mit Bash, Python 3.11 oder 3.12 inklusive venv, Git, [Ollama](https://ollama.com) und aktuellem Browser mit Mikrofon. Mehrere GB freier Speicher und Internet beim Einrichten erforderlich.
 
@@ -12,7 +12,11 @@ Später genügt im Projektordner `bash start.sh`. Falls sich der Browser nicht �
 
 ## Erste Aufnahme
 
-„Stimme aktivieren“ spielt die Begrüßung. „Sprechen“ anklicken, Mikrofon erlauben, sprechen und „Aufnahme beenden“ drücken. Die Aufnahme endet spätestens nach 45 Sekunden. Antworten kommen über die Lautsprecher. Die Punkte lassen sich durch Ziehen drehen. Die fünf Bereiche zeigen Verarbeitungsschritte, mehrere verwenden dasselbe Modell. Die Zweige sind symbolisch, aktive Dateinamen erscheinen unten rechts.
+„Stimme aktivieren“ spielt die Begrüßung. „Sprechen“ anklicken, Mikrofon erlauben, sprechen und „Aufnahme beenden“ drücken. Die Aufnahme endet spätestens nach 45 Sekunden. Antworten kommen über die Lautsprecher. Die fünf Gehirne stehen für Sprache, Planung, Gedächtnis, Recherche und Code. Sie zeigen Funktionen der App. Planung und Code verwenden dieselbe Qwen-Instanz. Ziehen dreht die Gehirne, das Mausrad vergrößert sie und ein Doppelklick setzt die Ansicht zurück.
+
+Die Äste zeigen Mikrofon, Whisper, Piper, Audioausgabe, Suchanbieter, Modell, Datenbank und Dateien. Beim Aktivieren der Stimme und bei jeder neuen Aufnahme lädt die Ansicht die letzten drei von der App erzeugten Notizen und Codeentwürfe pro Ordner. Ein Zugriff holt auch ältere Treffer nach vorn. Die Datenbank hat einen eigenen Ast. Dateiinhalte werden für die Ansicht nicht übertragen. Der vollständige Dateiname erscheint beim Überfahren des Endpunktes.
+
+Das ruhige Pulsieren ist dekorativ. Helle Impulse folgen den Ereignissen der App und klingen 1,7 Sekunden nach. Rote Endpunkte markieren fehlgeschlagene Suchanfragen. Bei reduzierter Bewegung im Betriebssystem bleiben die Hervorhebungen ohne wandernde Blitze sichtbar.
 
 - „Merke dir, mein Hund heißt Luna.“ Danach „Wie heißt mein Hund?“
 - „Recherchiere Saturn.“ Mit aktivierter Websuche geht das erkannte Suchthema an DuckDuckGo, Bing und die deutsche Wikipedia. Die Antwort nutzt Suchauszüge und einen möglichen Wikipedia-Eintrag. Quellenlinks erscheinen unter der Begrüßung. Treffer können unvollständig oder falsch sein. Der Schalter gilt bis zum Ausschalten oder Neuladen.

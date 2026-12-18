@@ -18,6 +18,18 @@ ORIGIN = "http://127.0.0.1:8765"
 LOCK = threading.Lock()
 
 
+def inventory():
+    tree = {"model": MODEL}
+    for directory, suffix in (("knowledge", ".json"), ("drafts", ".py.txt")):
+        folder = DATA / directory
+        paths = [p for p in folder.glob("*" + suffix)
+                 if re.fullmatch(r"[a-f0-9]{32}" + re.escape(suffix), p.name)
+                 and not p.is_symlink() and p.is_file()]
+        paths.sort(key=lambda p: p.stat().st_mtime_ns, reverse=True)
+        tree[directory] = [p.name for p in paths[:3]]
+    return tree
+
+
 def turn(audio, online, emit):
     emit("voice", "Whisper")
     question = local.hear(audio)
@@ -124,6 +136,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.wfile.write((json.dumps([node, label]) + "\n").encode())
                 self.wfile.flush()
             try:
+                emit("tree", inventory())
                 if self.path == "/intro":
                     say(CFG["greeting"], emit, True)
                 else:

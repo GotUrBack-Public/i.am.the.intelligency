@@ -11,7 +11,7 @@ b,small,#state{font:12px monospace;letter-spacing:2px;text-transform:uppercase;c
 b{color:white;letter-spacing:3px}
 input{accent-color:#69fbe4}
 label{font-size:13px;color:#b1c6d6}
-canvas{width:100%;flex:1;min-height:180px;touch-action:none;cursor:grab}
+canvas{width:100%;flex:1;min-height:450px;flex-basis:0;height:0;touch-action:none;cursor:grab}
 section{text-align:center;padding:0 12px}
 h1{font-size:clamp(21px,3vw,40px);font-weight:300;letter-spacing:-.03em;margin:8px}
 button{border:1px solid #8ffff0;background:#9bfde6;color:#05202a;padding:14px 32px;border-radius:32px;font:bold 15px system-ui;cursor:pointer;box-shadow:0 0 34px #5effda29}
@@ -23,12 +23,29 @@ footer{color:#91a5bd;font-size:12px}
 #sources{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;max-height:64px;overflow:auto}
 #sources a{color:#93e5d7;background:#0d2430;border-radius:12px;padding:4px 10px;font:12px system-ui}
 select{background:#0d2430;color:#e1faff;border:1px solid #335368;padding:5px;border-radius:6px}
+
+header{border-bottom:1px solid #82edd91a;background:#030a13b8}
+header b{margin-right:auto}
+section{padding-bottom:10px}
+h1{font-size:clamp(20px,2.1vw,32px);letter-spacing:.015em}
+#state{letter-spacing:.23em}
+#event{max-width:48vw;overflow-wrap:anywhere;color:#90f3dc}
+footer{border-top:1px solid #82edd91a;gap:6px;padding:12px 4vw}
+@media(max-width:730px){
+ header{gap:7px}header b{width:100%}
+ footer{font-size:10px}#event{max-width:95vw}
+ #status{font-size:12px;margin:6px auto 10px}
+}
+@media(min-width:950px) and (max-height:740px){
+ canvas{min-height:340px}header,footer{padding-block:10px}
+ h1{font-size:20px;margin:4px}#status{margin:4px auto 8px}
+}
 </style>
 <header><b>◈ The Intelligency</b><label>Stimme <select id="tone"><option value="0.81">Tief</option><option value="0.76">Sehr tief</option><option value="1">Natürlich</option></select></label><label title="Suchthemen gehen an DuckDuckGo, Bing und Wikipedia"><input id="web" type="checkbox"> Websuche erlauben</label></header>
 <canvas aria-label="Drehbare Ansicht der aktiven Komponenten"></canvas>
 <section><div id="state">Bereit</div><h1>I am the Intelligency.</h1>
-<nav id="sources" aria-label="Suchtreffer"></nav><div id="status" role="status">Die Begrüßung startet mit einem Klick. Danach kannst du sprechen.</div>
+<nav id="sources" aria-label="Suchtreffer"></nav><div id="status" role="status">Aktiviere die Stimme, um die Begrüßung zu hören.</div>
 <button id="talk">Stimme aktivieren</button></section>
-<footer><span>Zum Drehen ziehen · Scrollen zum Zoomen</span><small>Voice / 0.3</small><span id="event">Mikrofon aus</span></footer>
+<footer><span>Ziehen · Zoomen · Doppelklick zum Zurücksetzen</span><small>Voice / 0.4</small><span id="event">Mikrofon aus</span></footer>
 <script src="/scene.js"></script><script src="/voice.js"></script>
 </html>
