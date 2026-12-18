@@ -1,4 +1,4 @@
-# The Intelligency · Voice 0.6
+# The Intelligency · Voice 0.7
 
 ## Windows
 
@@ -8,7 +8,7 @@
 curl.exe -fL https://raw.githubusercontent.com/GotUrBack-Public/i.am.the.intelligency/main/start.cmd -o "$HOME\Intelligency.cmd"; if ($LASTEXITCODE -eq 0) { & "$HOME\Intelligency.cmd" }
 ```
 
-Der Starter richtet Voice 0.6 im separaten Ordner i.am.the.intelligency-0.6 ein, lässt die vorherige Installation unverändert und installiert fehlendes Python 3.12 und Ollama über WinGet. Windows kann eine Bestätigung verlangen. Für den ersten Start Internet und mehrere GB Speicher einplanen. Den Starter behalten, die Desktop-Verknüpfung verweist darauf. Falls WinGet fehlt, den App-Installer im Microsoft Store aktualisieren. Der Windows-Ablauf ist noch nicht auf einem Windows-PC getestet.
+Der Starter richtet Voice 0.7 im separaten Ordner i.am.the.intelligency-0.7 ein, lässt die vorherige Installation unverändert und installiert fehlendes Python 3.12 und Ollama über WinGet. Windows kann eine Bestätigung verlangen. Für den ersten Start Internet und mehrere GB Speicher einplanen. Den Starter behalten, die Desktop-Verknüpfung verweist darauf. Falls WinGet fehlt, den App-Installer im Microsoft Store aktualisieren. Der Windows-Ablauf ist noch nicht auf einem Windows-PC getestet.
 
 ## Linux und macOS
 
@@ -61,3 +61,12 @@ Für Vorabinstallation ohne Oberfläche `bash install.sh` verwenden. Für ein an
 ## Gesicht und Recherche
 
 Die fünf Bereiche bilden einen Ring. Die Öffnung des Mundes folgt dem gemessenen Piper-Audiopegel. Sie ist keine phonetische Lippensynchronisation. Bei reduzierter Bewegung und Browser-Ersatzstimme bleibt der Mund ruhig. Die beiden Recherchefenster zeigen Suchauszüge. Erst ein Klick öffnet die Quelle im Browser. Auf schmalen Bildschirmen stehen die Vorschauen unter der Szene.
+
+## Gesprächssteuerung ab 0.7
+
+- „Neues Thema“ oder „Neues Thema, wie funktioniert ein Dynamo?“ setzt die Grenze für den Gesprächskontext. Die älteren Nachrichten bleiben lokal gespeichert. Profil und passende Notizen bleiben verfügbar.
+- „Sag das nochmal“ gibt die letzte gespeicherte Gesprächsantwort des aktuellen Abschnitts wieder.
+- „Kürzer“ und „Erklär das einfacher“ geben dem Modell konkrete Hinweise für die nächste Antwort.
+- „Ich heiße Kim“ oder „Nenn mich Kim“ setzt den Profilnamen. Eine Berufsangabe wie „Ich bin Mechaniker“ ändert ihn nicht.
+
+Ein neuer Windows-Ordner startet mit eigener Datenbank. Es gibt keine automatische Übernahme alter Gespräche.

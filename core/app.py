@@ -40,7 +40,15 @@ def turn(audio, online, emit):
     username, direct = dialog.identity(DATA, question)
     if direct:
         return direct
+    switch = re.fullmatch(r"(?:neues thema|neues gespräch|themenwechsel|starte ein neues gespräch)\b[.,:!? ]*(.*)", question.strip(), re.I)
+    if switch:
+        store.history(DATA, reset=True)
+        question = switch[1].strip()
+        if not question:
+            return "Alles klar. Worum geht es jetzt?"
     context = store.history(DATA)
+    if dialog.key(question) in {"wiederhole das", "sag das nochmal", "noch mal bitte"}:
+        return context[-1]["content"] if context else "Was soll ich wiederholen?"
     folder = DATA / "knowledge"
     notes = []
     for _, name, text in store.recall(folder, question):

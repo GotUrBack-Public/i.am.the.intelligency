@@ -31,6 +31,9 @@ def save(folder, topic, summary, sources):
 
 def recall(folder, question):
     words = set(re.findall(r"\w{4,}", question.lower()))
+    words.difference_update("mein meine meinen meinem meiner dein deine bitte über heißt heisst kannst kann welche welcher warum wann bedeutet erkläre noch etwas mich sich eine einen einer diese dieser habe hast weiß weisst nicht auch oder".split())
+    if not words:
+        return []
     hits = []
     for path in folder.glob("*.json"):
         item = json.loads(path.read_text(encoding="utf8"))
@@ -41,10 +44,13 @@ def recall(folder, question):
     return sorted(hits, reverse=True)[:3]
 
 
-def history(folder, pair=None):
+def history(folder, pair=None, *, reset=False):
     with closing(sqlite3.connect(folder / "memory.db")) as db, db:
         db.execute("CREATE TABLE IF NOT EXISTS messages (role TEXT, content TEXT)")
+        db.execute("CREATE TABLE IF NOT EXISTS conversation (id INTEGER PRIMARY KEY, boundary INTEGER)")
+        if reset:
+            db.execute("INSERT OR REPLACE INTO conversation SELECT 1,COALESCE(MAX(rowid),0) FROM messages")
         if pair:
             db.executemany("INSERT INTO messages VALUES (?,?)", zip(("user","assistant"), pair))
-        rows = db.execute("SELECT role,content FROM messages ORDER BY rowid DESC LIMIT 20")
+        rows = db.execute("SELECT role,content FROM messages WHERE rowid > COALESCE((SELECT boundary FROM conversation WHERE id=1),0) ORDER BY rowid DESC LIMIT 20")
         return [dict(role=r, content=t) for r,t in reversed(rows.fetchall())]

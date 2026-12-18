@@ -45,3 +45,44 @@ class Conversation(unittest.TestCase):
             self.say("Was ist die Hauptstadt von Frankreich?")
             self.say("Wo liegt das?")
             self.assertEqual(ask.call_args.args[1][-2]["content"],"Paris.")
+
+    def test_profile_correction_and_job(self):
+        self.say("Ich heiße Alex.")
+        self.say("Nein, ich heiße nicht Alex, sondern Kim.")
+        with patch.object(app.local, "ask", return_value="Was reparierst du?"):
+            self.say("Ich bin Mechaniker.")
+        self.assertIn("Kim", self.say("Wer bin ich?"))
+
+    def test_reset_preserves_notes_and_profile(self):
+        self.say("Ich heiße Kim.")
+        self.say("Merke dir, mein Hund heißt Luna.")
+        app.store.history(app.DATA, ("Vorige Frage", "Vorige Antwort"))
+        with patch.object(app.local, "ask", return_value="Luna.") as ask:
+            self.say("Neues Thema. Wie heißt mein Hund?")
+            messages = ask.call_args.args[1]
+            self.assertEqual(len(messages), 2)
+            self.assertIn("Luna", messages[-1]["content"])
+        self.assertIn("Kim",self.say("Wie heiße ich?"))
+        self.say("Neues Gespräch.")
+        self.assertEqual(app.store.history(app.DATA), [])
+
+    def test_retry_keeps_referent(self):
+        app.store.history(app.DATA, ("Erkläre die Gezeiten.", "Der Mond zieht Wasser an."))
+        with patch.object(app.local, "ask", side_effect=["Der Mond zieht Wasser an.", "Wegen seiner Schwerkraft."]) as ask:
+            self.assertIn("Schwerkraft", self.say("Warum?"))
+            self.assertIn("Gezeiten",ask.call_args.args[1][-3]["content"])
+            self.assertIn("Schwerkraft",self.say("Sag das nochmal."))
+            self.assertEqual(ask.call_count,2)
+
+    def test_no_context(self):
+        self.assertIn("Thema", self.say("Warum?"))
+
+    def test_internal_loop(self):
+        with patch.object(app.local, "ask", side_effect=["Hallo! Hallo! Hallo!", "Guten Morgen."]):
+            self.assertEqual(self.say("Hallo."), "Guten Morgen.")
+
+    def test_unrelated_memory(self):
+        self.say("Merke dir, mein Hund heißt Luna.")
+        with patch.object(app.local, "ask", return_value="Das weiß ich nicht.") as ask:
+            self.say("Wie heißt mein Fahrrad?")
+            self.assertNotIn("Luna", str(ask.call_args.args[1]))
