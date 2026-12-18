@@ -1,0 +1,26 @@
+{
+  "type": "object",
+  "required": [
+    "topic",
+    "summary",
+    "sources",
+    "reviewed"
+  ],
+  "properties": {
+    "topic": {
+      "type": "string"
+    },
+    "summary": {
+      "type": "string"
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "reviewed": {
+      "type": "boolean"
+    }
+  }
+}
