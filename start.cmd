@@ -1,6 +1,6 @@
 @echo off
 setlocal EnableExtensions DisableDelayedExpansion
-set "APP=%USERPROFILE%\i.am.the.intelligency-main"
+set "APP=%USERPROFILE%\i.am.the.intelligency-0.5"
 set "PYTHONUTF8=1"
 set "LAUNCHER=%~f0"
 call :run
@@ -19,7 +19,7 @@ if exist "%APP%" (
   exit /b 1
 )
 echo [1/4] Lade The Intelligency von GitHub ...
-powershell.exe -NoProfile -Command "$ErrorActionPreference='Stop'; $tmp=New-Item -ItemType Directory -Path (Join-Path $env:TEMP ([guid]::NewGuid().ToString())); try { $zip=Join-Path $tmp.FullName 'app.zip'; Invoke-WebRequest -UseBasicParsing -Uri 'https://github.com/GotUrBack-Public/i.am.the.intelligency/archive/401c80258ce8a34315593e29c539e64cbfa3e710.zip' -OutFile $zip; Expand-Archive -LiteralPath $zip -DestinationPath $tmp.FullName; $src=Join-Path $tmp.FullName 'i.am.the.intelligency-401c80258ce8a34315593e29c539e64cbfa3e710'; if (!(Test-Path -LiteralPath (Join-Path $src 'core\app.py'))) { throw 'Download unvollstaendig' }; Move-Item -LiteralPath $src -Destination $env:APP } finally { Remove-Item -LiteralPath $tmp.FullName -Recurse -Force }"
+powershell.exe -NoProfile -Command "$ErrorActionPreference='Stop'; $tmp=New-Item -ItemType Directory -Path (Join-Path $env:TEMP ([guid]::NewGuid().ToString())); try { $zip=Join-Path $tmp.FullName 'app.zip'; Invoke-WebRequest -UseBasicParsing -Uri 'https://github.com/GotUrBack-Public/i.am.the.intelligency/archive/7c7bd09a253046ba7688a1bd98b0b97a6883e17b.zip' -OutFile $zip; Expand-Archive -LiteralPath $zip -DestinationPath $tmp.FullName; $src=Join-Path $tmp.FullName 'i.am.the.intelligency-7c7bd09a253046ba7688a1bd98b0b97a6883e17b'; if (!(Test-Path -LiteralPath (Join-Path $src 'core\app.py'))) { throw 'Download unvollstaendig' }; Move-Item -LiteralPath $src -Destination $env:APP } finally { Remove-Item -LiteralPath $tmp.FullName -Recurse -Force }"
 if errorlevel 1 exit /b 1
 
 :check
@@ -57,6 +57,12 @@ if not errorlevel 1 goto launch
 copy /y requirements.txt .venv\installed.txt >nul || exit /b 1
 
 :launch
+if defined INTELLIGENCY_MODEL goto chosen
+set "INTELLIGENCY_MODEL=qwen3:4b"
+powershell.exe -NoProfile -Command "$ErrorActionPreference='Stop'; $ram=(Get-CimInstance Win32_PhysicalMemory | Measure-Object -Property Capacity -Sum).Sum; if ($ram -ge 16GB) { exit 0 }; exit 1"
+if not errorlevel 1 set "INTELLIGENCY_MODEL=qwen3:8b"
+:chosen
+echo Modell: %INTELLIGENCY_MODEL%
 powershell.exe -NoProfile -Command "$dest=Join-Path ([Environment]::GetFolderPath('Desktop')) 'The Intelligency.lnk'; if (!(Test-Path -LiteralPath $dest)) { $s=(New-Object -ComObject WScript.Shell).CreateShortcut($dest); $s.TargetPath=$env:LAUNCHER; $s.WorkingDirectory=$env:APP; $s.Save() }"
 echo [4/4] Modelle pruefen und starten. Beim ersten Start werden mehrere GB geladen.
 "%VENV%" -m core.app
