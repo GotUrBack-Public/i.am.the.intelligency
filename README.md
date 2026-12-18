@@ -1,5 +1,17 @@
 # The Intelligency · Voice 0.4
 
+## Windows
+
+[Windows-Starter herunterladen](https://raw.githubusercontent.com/GotUrBack-Public/i.am.the.intelligency/main/start.cmd) und starten. Alternativ einmal in PowerShell ausführen.
+
+```powershell
+curl.exe -fL https://raw.githubusercontent.com/GotUrBack-Public/i.am.the.intelligency/main/start.cmd -o "$HOME\Intelligency.cmd"; if ($LASTEXITCODE -eq 0) { & "$HOME\Intelligency.cmd" }
+```
+
+Der Starter richtet Voice 0.4 im Benutzerordner ein, nutzt eine vorhandene kompatible Projektkopie und installiert fehlendes Python 3.12 und Ollama über WinGet. Windows kann eine Bestätigung verlangen. Für den ersten Start Internet und mehrere GB Speicher einplanen. Den Starter behalten, die Desktop-Verknüpfung verweist darauf. Falls WinGet fehlt, den App-Installer im Microsoft Store aktualisieren. Der Windows-Ablauf ist noch nicht auf einem Windows-PC getestet.
+
+## Linux und macOS
+
 Sprachprototyp für Linux und macOS mit Bash, Python 3.11 oder 3.12 inklusive venv, Git, [Ollama](https://ollama.com) und aktuellem Browser mit Mikrofon. Mehrere GB freier Speicher und Internet beim Einrichten erforderlich.
 
 ```bash
