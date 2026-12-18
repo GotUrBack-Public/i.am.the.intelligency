@@ -1,6 +1,6 @@
 @echo off
 setlocal EnableExtensions DisableDelayedExpansion
-set "APP=%USERPROFILE%\i.am.the.intelligency-0.6"
+set "APP=%USERPROFILE%\i.am.the.intelligency-0.7"
 set "PYTHONUTF8=1"
 set "LAUNCHER=%~f0"
 call :run
@@ -19,7 +19,7 @@ if exist "%APP%" (
   exit /b 1
 )
 echo [1/4] Lade The Intelligency von GitHub ...
-powershell.exe -NoProfile -Command "$ErrorActionPreference='Stop'; $tmp=New-Item -ItemType Directory -Path (Join-Path $env:TEMP ([guid]::NewGuid().ToString())); try { $zip=Join-Path $tmp.FullName 'app.zip'; Invoke-WebRequest -UseBasicParsing -Uri 'https://github.com/GotUrBack-Public/i.am.the.intelligency/archive/d90b7f8180aa680fc281b727e66dd4d91ecf524d.zip' -OutFile $zip; Expand-Archive -LiteralPath $zip -DestinationPath $tmp.FullName; $src=Join-Path $tmp.FullName 'i.am.the.intelligency-d90b7f8180aa680fc281b727e66dd4d91ecf524d'; if (!(Test-Path -LiteralPath (Join-Path $src 'core\app.py'))) { throw 'Download unvollstaendig' }; Move-Item -LiteralPath $src -Destination $env:APP } finally { Remove-Item -LiteralPath $tmp.FullName -Recurse -Force }"
+powershell.exe -NoProfile -Command "$ErrorActionPreference='Stop'; $tmp=New-Item -ItemType Directory -Path (Join-Path $env:TEMP ([guid]::NewGuid().ToString())); try { $zip=Join-Path $tmp.FullName 'app.zip'; Invoke-WebRequest -UseBasicParsing -Uri 'https://github.com/GotUrBack-Public/i.am.the.intelligency/archive/1e611e3fbea24da878855b572070437e1ce5e7ae.zip' -OutFile $zip; Expand-Archive -LiteralPath $zip -DestinationPath $tmp.FullName; $src=Join-Path $tmp.FullName 'i.am.the.intelligency-1e611e3fbea24da878855b572070437e1ce5e7ae'; if (!(Test-Path -LiteralPath (Join-Path $src 'core\app.py'))) { throw 'Download unvollstaendig' }; Move-Item -LiteralPath $src -Destination $env:APP } finally { Remove-Item -LiteralPath $tmp.FullName -Recurse -Force }"
 if errorlevel 1 exit /b 1
 
 :check
