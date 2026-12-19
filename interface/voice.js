@@ -1,7 +1,29 @@
 const talk=document.querySelector('#talk'), statusBox=document.querySelector('#status'),
  state=document.querySelector('#state'), web=document.querySelector('#web')
 const tone=document.querySelector('#tone'), sources=document.querySelector('#sources')
-const previews=document.querySelector('#previews')
+const previews=document.querySelector('#previews'), heard=document.querySelector('#heard')
+const entries=document.querySelector('#entries')
+// Remember voice and network choice. Network access is on unless switched off.
+tone.value=localStorage.getItem('tone')||tone.value
+if(![...tone.options].some(o=>o.value===tone.value))tone.value='tief'
+web.checked=localStorage.getItem('web')!=='off'
+tone.onchange=()=>localStorage.setItem('tone',tone.value)
+web.onchange=()=>{localStorage.setItem('web',web.checked?'on':'off');logEvent('core',web.checked?'Netzzugang freigegeben':'Netzzugang gesperrt')}
+const names={core:'Planung',voice:'Sprache',memory:'Gedächtnis',research:'Netz',code:'Code',tool:'Werkzeug',sources:'Quellen',heard:'Eingabe'}
+let lastLog=''
+function logEvent(id,text){
+ if(!entries||!id)return
+ const line=id+text
+ if(line===lastLog)return
+ lastLog=line
+ const item=document.createElement('li'),stamp=document.createElement('time'),kind=document.createElement('span'),body=document.createElement('div')
+ stamp.textContent=new Date().toLocaleTimeString('de-DE')
+ kind.textContent=names[id]||id;body.textContent=text
+ if(id==='tool')item.className='tool'
+ if(String(text).includes('nicht verfügbar')||String(text).includes('fehlgeschlagen'))item.className='fail'
+ item.append(stamp,kind,body);entries.prepend(item)
+ while(entries.childElementCount>80)entries.lastChild.remove()
+}
 function panel(domain,title,excerpt,url){
  const card=document.createElement(url?'a':'div')
  if(url){card.href=url;card.target='_blank';card.rel='noopener noreferrer'}
@@ -32,6 +54,8 @@ async function loadModels(){
   if(!result.ok)throw Error()
   const data=await result.json()
   model=data['Dialog und Code']
+  logEvent('core','Systemstart · '+model)
+  logEvent('tool','Werkzeuge geladen · '+(data['Werkzeuge']||'').split(', ').length)
   for(const [role,id] of Object.entries(data)){
    const title=document.createElement('dt'), value=document.createElement('dd')
    title.textContent=role;value.textContent=id;list.append(title,value)
@@ -39,10 +63,12 @@ async function loadModels(){
  }catch{list.textContent='Modellliste momentan nicht verfügbar.'}
 }
 loadModels()
-let player, first=true, recorder, timer, audioCtx, speaking=false
+let player, first=true, recorder, timer, audioCtx, speaking=false, reply=''
 function ready(message){
- if(!sources.childElementCount)previews.replaceChildren()
- signal('','Mikrofon aus');state.textContent='Bereit';statusBox.textContent=message
+ signal('','Mikrofon aus');state.textContent='Bereit'
+ // Keep the last spoken answer readable; hints go to the footer.
+ if(reply)document.querySelector('#event').textContent=message
+ else statusBox.textContent=message
  talk.disabled=false;talk.textContent='Sprechen';web.disabled=false
 }
 function speak(text,intro=false){
@@ -51,7 +77,7 @@ function speak(text,intro=false){
  const voice=voices.find(v=>v.lang.startsWith(intro?'en':'de'))||voices.find(v=>v.lang.startsWith('de'))
  if(!voice)return ready('Keine lokale Stimme verfügbar. Bitte deutsche Systemstimme installieren. '+text)
  const u=new SpeechSynthesisUtterance(text)
- u.voice=voice;u.lang=voice.lang;u.pitch=tone.value==='natuerlich'?1:.3;u.rate=.82
+ u.voice=voice;u.lang=voice.lang;u.pitch=tone.value==='klar'?.8:.3;u.rate=.86
  speaking=true;talk.disabled=false;talk.textContent='Stimme stoppen'
  u.onstart=()=>{signal('voice',voice.name);state.textContent='Spricht';statusBox.textContent=''}
  u.onend=()=>{speaking=false;ready(hint)}
@@ -59,11 +85,13 @@ function speak(text,intro=false){
  speechSynthesis.speak(u)
 }
 window.speechSynthesis?.getVoices()
-// Voice styles: rate lowers the pitch (Piper already spoke faster to keep the tempo).
+// Voice styles. The deep voices are naturally deep speakers, so playback stays at
+// normal speed; the effects only add body, a little metal and room.
 const styles={
- maschine:{rate:.78,bass:9,presence:3,drive:.35,comb:.3,buzz:.16,hall:.3},
- tief:{rate:.82,bass:6,presence:2,drive:.12,comb:0,buzz:0,hall:.14},
- natuerlich:{rate:1,bass:0,presence:0,drive:0,comb:0,buzz:0,hall:0}
+ tief:{rate:1,bass:4,presence:2,drive:.06,comb:0,buzz:0,hall:.12},
+ maschine:{rate:1,bass:5,presence:3,drive:.12,comb:.14,buzz:0,hall:.2},
+ dunkel:{rate:1,bass:5,presence:1.5,drive:.06,comb:0,buzz:0,hall:.16},
+ klar:{rate:1,bass:2,presence:1,drive:0,comb:0,buzz:0,hall:.06}
 }
 let hallBuffer
 function hall(ctx){
@@ -88,7 +116,7 @@ function saturation(amount){
 async function playVoice(encoded,intro){
  const data=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0))
  const decoded=await audioCtx.decodeAudioData(data.buffer)
- const style=styles[tone.value]||styles.maschine
+ const style=styles[tone.value]||styles.tief
  player=audioCtx.createBufferSource()
  player.buffer=decoded
  player.playbackRate.value=style.rate
@@ -127,20 +155,21 @@ async function playVoice(encoded,intro){
  limiter.connect(audioCtx.destination)
  player.onended=()=>{
   stops.forEach(o=>o.stop())
-  level=0;articulation=0;player=null;ready(intro?'Klicke auf Sprechen und danach auf Aufnahme beenden.':'Bereit für deine nächste Frage.')
+  level=0;articulation=0;player=null;spectrum=null;ready(intro?'Klicke auf Sprechen und danach auf Aufnahme beenden.':'Bereit für deine nächste Frage.')
  }
  const output=audioCtx.createAnalyser()
  limiter.connect(output)
  output.fftSize=1024
  output.smoothingTimeConstant=.42
- const spectrum=new Uint8Array(output.frequencyBinCount)
+ const bins=new Uint8Array(output.frequencyBinCount)
  const samples=new Uint8Array(output.fftSize)
  const playing=player
  function amplitude(){
   if(playing!==player){level=0;return}
   output.getByteTimeDomainData(samples)
-  output.getByteFrequencyData(spectrum)
-  articulation=.55*articulation+.45*lipShape(spectrum,audioCtx.sampleRate)
+  output.getByteFrequencyData(bins)
+  spectrum=bins
+  articulation=.55*articulation+.45*lipShape(bins,audioCtx.sampleRate)
   let sum=0
   for(const sample of samples)sum+=((sample-128)/128)**2
   level=Math.min(1,3.8*Math.sqrt(sum/samples.length))
@@ -153,6 +182,7 @@ async function playVoice(encoded,intro){
 }
 async function processAudio(blob,online,intro=false){
  signal('voice',intro?'Piper':'Whisper');state.textContent=intro?'Stimme lädt':'Erkennen';statusBox.textContent='Mikrofon aus'
+ reply='';if(!intro)heard.textContent=''
  const response=await fetch(intro?'/intro':'/voice',{method:'POST',body:blob,headers:{'X-Web':online?'yes':'no','X-Voice':tone.value}})
  if(!response.ok)throw Error()
  const stream=response.body.pipeThrough(new TextDecoderStream()).getReader()
@@ -170,13 +200,16 @@ async function processAudio(blob,online,intro=false){
     panel('Nachschlagen','Wikipedia','Suche läuft …')
    }
    if(id==='tree'){updateTree(name);continue}
+   if(id==='heard'){heard.textContent=name;logEvent('heard',name);continue}
+   if(id==='reply'){reply=name;statusBox.textContent=name;continue}
+   if(id==='tool'){signal('tool',name);state.textContent='Werkzeug';continue}
    if(id==='sources'){showSources(name);continue}
    if(id==='sound'&&!sources.childElementCount)previews.replaceChildren()
    if(id==='sound')return playVoice(name,intro)
    if(id==='answer')return speak(name,intro)
    if(id==='error')return ready(name)
-   signal(id,name);state.textContent=parts.find(p=>p[0]===id)[1]
-   statusBox.textContent=name
+   signal(id,name);state.textContent=(parts.find(p=>p[0]===id)||[,id])[1]
+   if(!reply)statusBox.textContent=name
   }
  }
 }

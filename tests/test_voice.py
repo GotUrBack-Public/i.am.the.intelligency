@@ -60,8 +60,8 @@ class ServerTests(unittest.TestCase):
                 client.request("GET", "/models", headers={"Host":app.ORIGIN[7:]})
                 info = json.load(client.getresponse())
                 self.assertEqual(info["Dialog und Code"], app.MODEL)
-                self.assertIn("thorsten", info["Antworten"])
-                self.assertIn("ryan", info["Begrüßung"])
+                self.assertIn("mls", info["Stimme"])
+                self.assertIn("weather", info["Werkzeuge"])
                 self.assertIn("base", info["Spracherkennung"])
                 def post(path, origin):
                     client = http.client.HTTPConnection(*server.server_address, timeout=4)

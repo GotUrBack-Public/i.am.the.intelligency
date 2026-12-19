@@ -3,9 +3,11 @@ const assert=require('node:assert/strict')
 const fs=require('node:fs')
 const vm=require('node:vm')
 const canvas={getContext:()=>({})}
+const logged=[]
 const env=vm.createContext({
  document:{querySelector:()=>canvas},performance:{now:()=>1000},
- matchMedia:()=>({matches:false}),requestAnimationFrame:()=>{}
+ matchMedia:()=>({matches:false}),requestAnimationFrame:()=>{},
+ logEvent:(id,name)=>logged.push([id,name])
 })
 const run=script=>vm.runInContext(script,env)
 run(fs.readFileSync('interface/scene.js','utf8'))
@@ -36,3 +38,7 @@ spectrum[7]=0
 spectrum[45]=180
 assert.ok(env.lipShape(spectrum,48000)>0)
 assert.equal(env.lipShape(new Uint8Array(512),44100),0)
+env.signal('tool','weather · Berlin')
+assert.deepEqual([...env.branches('tool')[1]],['weather'])
+assert.deepEqual(logged.at(-1),['tool','weather · Berlin'])
+assert.equal(run("parts.length"),6)

@@ -16,7 +16,7 @@ class SetupTests(unittest.TestCase):
                 self.assertEqual([x.args[0][1] for x in run.call_args_list], ["show","pull"] if missing else ["show"])
                 warm.assert_called_once()
                 whisper.assert_called_once()
-                self.assertEqual(voices.call_count, 2)
+                self.assertEqual(voices.call_count, 1)
 
     def test_voice_repair(self):
         def download(cmd, cwd, check):
@@ -35,12 +35,15 @@ class SearchTests(unittest.TestCase):
         def provider(topic, backend):
             if backend == "bing":
                 raise TimeoutError()
-            return [("A","X","https://example.org"),("B","Y","https://www.example.org/x"),
-                    ("C","Z","javascript:bad"),("D","W","https://example.net")]
-        with patch.object(search, "web", side_effect=provider), patch.object(search, "encyclopedia", side_effect=OSError):
+            return [("A","Saturn X","https://example.org"),("B","Saturn Y","https://www.example.org/x"),
+                    ("C","Saturn Z","javascript:bad"),("Waffle","Wortspiel","https://waffle.example"),
+                    ("D","Saturns Ringe","https://example.net")]
+        with patch.object(search, "web", side_effect=provider), patch.object(search, "encyclopedia", side_effect=OSError), \
+                patch.object(search, "news_rows", side_effect=OSError):
             rows = search.collect("Saturn", Mock())
             self.assertEqual([x["domain"] for x in rows], ["example.org","example.net"])
 
     def test_no_results(self):
-        with patch.object(search, "web", side_effect=TimeoutError), patch.object(search, "encyclopedia", side_effect=OSError):
+        with patch.object(search, "web", side_effect=TimeoutError), patch.object(search, "encyclopedia", side_effect=OSError), \
+                patch.object(search, "news_rows", side_effect=OSError):
             self.assertEqual(search.collect("Saturn", Mock()), [])
