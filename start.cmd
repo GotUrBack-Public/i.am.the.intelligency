@@ -31,7 +31,7 @@ if exist "%APP%" (
   exit /b 1
 )
 echo [1/4] Lade The Intelligence von GitHub ...
-powershell.exe -NoProfile -Command "$ErrorActionPreference='Stop'; $tmp=New-Item -ItemType Directory -Path (Join-Path $env:TEMP ([guid]::NewGuid().ToString())); try { $zip=Join-Path $tmp.FullName 'app.zip'; Invoke-WebRequest -UseBasicParsing -Uri 'https://github.com/GotUrBack-Public/i.am.the.intelligency/archive/344443c189a79f12d22d1c81f320c54e010f05a2.zip' -OutFile $zip; Expand-Archive -LiteralPath $zip -DestinationPath $tmp.FullName; $src=Join-Path $tmp.FullName 'i.am.the.intelligency-344443c189a79f12d22d1c81f320c54e010f05a2'; if (!(Test-Path -LiteralPath (Join-Path $src 'core\app.py'))) { throw 'Download unvollstaendig' }; Move-Item -LiteralPath $src -Destination $env:APP } finally { Remove-Item -LiteralPath $tmp.FullName -Recurse -Force }"
+powershell.exe -NoProfile -Command "$ErrorActionPreference='Stop'; $tmp=New-Item -ItemType Directory -Path (Join-Path $env:TEMP ([guid]::NewGuid().ToString())); try { $zip=Join-Path $tmp.FullName 'app.zip'; Invoke-WebRequest -UseBasicParsing -Uri 'https://github.com/GotUrBack-Public/i.am.the.intelligency/archive/9784dcd0d0f1d6beba98c7eacd8df927a5a0142e.zip' -OutFile $zip; Expand-Archive -LiteralPath $zip -DestinationPath $tmp.FullName; $src=Join-Path $tmp.FullName 'i.am.the.intelligency-9784dcd0d0f1d6beba98c7eacd8df927a5a0142e'; if (!(Test-Path -LiteralPath (Join-Path $src 'core\app.py'))) { throw 'Download unvollstaendig' }; Move-Item -LiteralPath $src -Destination $env:APP } finally { Remove-Item -LiteralPath $tmp.FullName -Recurse -Force }"
 if errorlevel 1 exit /b 1
 
 :check
