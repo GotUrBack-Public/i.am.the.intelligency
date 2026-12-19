@@ -1,1 +1,1 @@
-Die App nutzt bis zu vier gefilterte Gesprächspaare und bis zu drei passende Notizen. Der Name liegt getrennt vom Verlauf in der Tabelle profile in data/memory.db. „Ich heiße …“ setzt ihn, „Vergiss meinen Namen“ entfernt ihn aus dem Profil.
+Die App nutzt bis zu vier gefilterte Gesprächspaare und bis zu drei passende Notizen. Das Werkzeug memory_search durchsucht zusätzlich den ganzen Verlauf. Der Name liegt getrennt vom Verlauf in der Tabelle profile in data/memory.db. „Ich heiße …“ setzt ihn, „Vergiss meinen Namen“ entfernt ihn aus dem Profil.

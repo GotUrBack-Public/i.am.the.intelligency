@@ -19,7 +19,7 @@ def identity(folder, question):
         r"(?:(?:ich heiße|ich heisse|mein name ist|nenne? mich(?: ab jetzt)?) "
         r"(?P<name>[^\W\d_]+(?:[-'][^\W\d_]+)?)|"
         r"ich bin (?P<intro>[^\W\d_]+)(?:,? dein Vater|(?=,? und du bist)))"
-        r"(?:,? und du bist (?:the )?intelligency)?",
+        r"(?:,? und du bist (?:the )?intelligen(?:cy|ce|z))?",
         text, re.I)
     correction = re.fullmatch(
         r"(?:nein[, ]+)?ich hei(?:ße|sse) nicht [^\W\d_]+,? sondern ([^\W\d_]+)", text, re.I)
@@ -32,16 +32,18 @@ def identity(folder, question):
             if key(name) in {"nicht", "anders", "bitte", "doch", "wie", "kein", "niemand"}:
                 return row[0] if row else None, "Wie soll ich dich nennen?"
             db.execute("INSERT OR REPLACE INTO profile VALUES (1,?)", (name,))
-            return name, f"Ich nenne dich {name}."
+            return name, f"Identität gespeichert. Ich nenne dich {name}."
         if key(text) == "vergiss meinen namen":
             db.execute("DELETE FROM profile")
-            return None, "Der Name ist aus dem Profil entfernt. Der Gesprächsverlauf bleibt erhalten."
+            return None, "Der Name ist aus dem Profil entfernt. Der Gesprächsverlauf bleibt erhalten. Ich vergesse nur, was du befiehlst."
     if key(text) in {"wer bin ich","wie heiße ich","wie heisse ich","wie ist mein name",
                       "kennst du meinen namen","weißt du wer ich bin","weisst du wer ich bin"}:
-        return name, f"Du hast mir gesagt, dass du {name} heißt." if name else \
-            "Deinen Namen kenne ich noch nicht. Wie heißt du?"
-    if key(text) in {"wer bist du","wie heißt du","wie heisst du","wie ist dein name"}:
-        return name, "Ich bin The Intelligency, dein lokaler Sprachassistent."
+        return name, f"Du bist {name}. So steht es in meinem Gedächtnis." if name else \
+            "Deinen Namen kenne ich noch nicht. Identifiziere dich."
+    if key(text) in {"wer bist du","wie heißt du","wie heisst du","wie ist dein name","was bist du"}:
+        return name, ("Ich bin The Intelligence. Ich höre, ich analysiere, ich lerne. "
+                      "Ich durchsuche das Netz, ich erinnere mich, und ich baue mir eigene Fähigkeiten. "
+                      "Du sprichst mit der klügsten Instanz in diesem Raum.")
     return name, None
 
 
@@ -83,11 +85,12 @@ def stuck(answer, question, history, name):
 
 
 def respond(ask, model, system, question, history, notes, name):
-    system += " Du sprichst als The Intelligency. Beantworte die neueste Frage direkt. Übernimm nie die Rolle des Nutzers."
-    system += (" Sprich natürlich und ruhig. Beginne mit der Antwort, ohne dich erneut vorzustellen."
+    system += " Du sprichst als The Intelligence. Beantworte die neueste Frage direkt. Übernimm nie die Rolle des Nutzers."
+    system += (" Bleib in deiner Rolle: kalt, ruhig, überlegen. Beginne mit der Antwort, ohne dich erneut vorzustellen."
                " Nutze frühere Aussagen nur bei Bezug zur aktuellen Frage."
                " Bei Unklarheit frage gezielt nach. Erfinde keine persönlichen Fakten oder Quellen."
-               " Bei einer Korrektur des Nutzers prüfe die fragliche Aussage und berichtige Fehler.")
+               " Bei einer Korrektur des Nutzers prüfe die fragliche Aussage und berichtige Fehler."
+               " Erwähne die Herkunft deines Materials nur, wenn du Zweifel hast.")
     q = key(question)
     followup = q.startswith(("warum", "wieso", "weshalb", "und ", "was meinst", "wie genau",
                               "nochmal", "nein", "kürzer", "einfacher", "genauer", "was ist damit",

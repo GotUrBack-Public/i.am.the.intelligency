@@ -33,7 +33,7 @@ def prepare_voice(folder, name):
 def warm(model):
     request = Request(local.HOST + "/api/generate", json.dumps({
         "model": model, "prompt": "", "stream": False, "keep_alive": "10m",
-        "options": {"num_ctx": 4096}
+        "options": {"num_ctx": local.CONTEXT}
     }).encode(), {"Content-Type": "application/json"})
     with urlopen(request, timeout=180) as response:
         if not json.load(response).get("done"):
@@ -47,6 +47,9 @@ def prepare(folder, model):
                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode:
         subprocess.run(["ollama", "pull", model], env=env, check=True)
     warm(model)
+    if local.probe(model):
+        print("Hinweis:", model, "denkt immer vor der Antwort. Das kostet Zeit. Schneller ist zum Beispiel "
+              "INTELLIGENCY_MODEL=qwen3:4b-instruct oder qwen3:8b.", flush=True)
     print("Prüfe Whisper und Piper …", flush=True)
     local.recognizer()
     for name in VOICES:
