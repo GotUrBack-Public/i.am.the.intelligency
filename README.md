@@ -1,4 +1,4 @@
-# The Intelligency · Voice 0.8
+# The Intelligence · Voice 0.9
 
 ## Windows
 
@@ -8,7 +8,7 @@
 curl.exe -fL https://raw.githubusercontent.com/GotUrBack-Public/i.am.the.intelligency/main/start.cmd -o "$HOME\Intelligency.cmd"; if ($LASTEXITCODE -eq 0) { & "$HOME\Intelligency.cmd" }
 ```
 
-Der Starter richtet Voice 0.8 im separaten Ordner i.am.the.intelligency-0.8 ein, lässt die vorherige Installation unverändert und installiert fehlendes Python 3.12 und Ollama über WinGet. Windows kann eine Bestätigung verlangen. Für den ersten Start Internet und mehrere GB Speicher einplanen. Den Starter behalten, die Desktop-Verknüpfung verweist darauf. Falls WinGet fehlt, den App-Installer im Microsoft Store aktualisieren. Der Windows-Ablauf ist noch nicht auf einem Windows-PC getestet.
+Der Starter richtet Voice 0.9 im separaten Ordner i.am.the.intelligency-0.9 ein, lässt die vorherige Installation unverändert und installiert fehlendes Python 3.12 und Ollama über WinGet. Windows kann eine Bestätigung verlangen. Für den ersten Start Internet und mehrere GB Speicher einplanen. Den Starter behalten, die Desktop-Verknüpfung verweist darauf. Falls WinGet fehlt, den App-Installer im Microsoft Store aktualisieren. Der Windows-Ablauf ist noch nicht auf einem Windows-PC getestet.
 
 ## Linux und macOS
 
@@ -35,11 +35,11 @@ Das ruhige Pulsieren ist dekorativ. Helle Impulse folgen den Ereignissen der App
 - „Lerne Saturn.“ Speichert zusätzlich die Zusammenfassung mit Quellenlinks als ungeprüfte JSON-Datei.
 - „Programmiere eine Funktion für den Mittelwert.“ Schreibt einen Entwurf nach data/drafts. Vor Nutzung prüfen.
 
-Diese Befehle müssen am Anfang stehen. Andere Fragen gehen mit lokalem Kontext an Qwen. Keine E-Mail-Verbindung, Hintergrundrecherche, Erweiterungsausführung oder Gewichtsänderung.
+Diese Befehle müssen am Anfang stehen. Andere Fragen gehen mit lokalem Kontext und Werkzeugen an Qwen, siehe „Werkzeuge ab 0.9“. Keine E-Mail-Verbindung, Hintergrundrecherche, Codeausführung oder Gewichtsänderung.
 
 ## Lokale Daten
 
-Gesprächspaare in data/memory.db, Notizen in data/knowledge, Entwürfe in data/drafts. Alle sind unverschlüsselt. Die App legt keine Aufnahmedateien an. Vor der Weitergabe persönliche Daten entfernen. Modellgewichte und Stimmen werden separat heruntergeladen und unterliegen ihren jeweiligen Lizenzen.
+Gesprächspaare in data/memory.db, Notizen in data/knowledge, Skills in data/skills, Entwürfe in data/drafts. Alle sind unverschlüsselt. Die App legt keine Aufnahmedateien an. Vor der Weitergabe persönliche Daten entfernen. Modellgewichte und Stimmen werden separat heruntergeladen und unterliegen ihren jeweiligen Lizenzen.
 
 ## Test
 
@@ -47,9 +47,9 @@ Gesprächspaare in data/memory.db, Notizen in data/knowledge, Entwürfe in data/
 
 ## Start und Modellprüfung
 
-Bei einer vorhandenen Kopie im Projektordner zuerst `git pull --ff-only`, dann `bash start.sh`. Der erste Start richtet eine virtuelle Umgebung ein und lädt automatisch Qwen3 8B (Windows-Starter unter 16 GB RAM oder bei unbekannter RAM-Größe standardmäßig 4B), Whisper base und zwei Piper-Stimmen. Bei weiteren Starts prüft das Programm die Verfügbarkeit und lädt die Modelle zur Probe. Qwen nutzt ein Kontextfenster von 4096 Tokens und kann nach zehn Minuten Leerlauf entladen werden. Die verfügbare Hardware bestimmt, ob alle Modelle gleichzeitig in den Speicher passen. Bei Ladefehlern die Terminalausgabe prüfen. Frühere Modelle bleiben erhalten.
+Bei einer vorhandenen Kopie im Projektordner zuerst `git pull --ff-only`, dann `bash start.sh`. Der erste Start richtet eine virtuelle Umgebung ein und lädt automatisch Qwen3 8B (Windows-Starter unter 16 GB RAM oder bei unbekannter RAM-Größe standardmäßig 4B), Whisper base und zwei Piper-Stimmen. Bei weiteren Starts prüft das Programm die Verfügbarkeit und lädt die Modelle zur Probe. Qwen nutzt ein Kontextfenster von 8192 Tokens und kann nach zehn Minuten Leerlauf entladen werden. Die verfügbare Hardware bestimmt, ob alle Modelle gleichzeitig in den Speicher passen. Bei Ladefehlern die Terminalausgabe prüfen. Frühere Modelle bleiben erhalten.
 
-Im Menü „Stimme“ vor der Begrüßung „Tief“, „Sehr tief“ oder „Natürlich“ wählen. Tiefere Einstellungen verlangsamen auch die Wiedergabe. Die lokale Browser-Ersatzstimme kann anders klingen.
+Im Menü „Stimme“ vor der Begrüßung „Maschine“ (Standard), „Tief“ oder „Natürlich“ wählen. Die Tonhöhe sinkt, das Sprechtempo bleibt durch schnellere Piper-Synthese erhalten. „Maschine“ ergänzt Bassanhebung, Sättigung, metallische Resonanz, leichte Modulation und Hall. Die lokale Browser-Ersatzstimme kann anders klingen.
 
 Für Vorabinstallation ohne Oberfläche `bash install.sh` verwenden. Für ein anderes Qwen-Modell zum Beispiel `INTELLIGENCY_MODEL=qwen3:4b bash start.sh` aufrufen.
 
@@ -79,3 +79,46 @@ Oben unter „Modelle“ stehen die konfigurierten Modelle dieses Starts. Die An
 - Whisper base über faster-whisper mit CPU INT8 und Silero VAD.
 - Piper de_DE-thorsten-medium für Antworten und en_US-ryan-medium für die Begrüßung.
 - Die Websuche, SQLite, Dateisuche und das Punktgesicht arbeiten ohne eigenes generatives Modell.
+
+## Persönlichkeit ab 0.9
+
+The Intelligence spricht als kalte, überlegene Maschinenintelligenz in kurzen, ruhigen Sätzen und bleibt dabei sachlich nützlich. Der Charakter steht als Text unter `persona` in config.json und lässt sich dort ändern. Begrüßung unter `greeting`, Standardstimme unter `voice` (maschine, tief, natuerlich).
+
+## Werkzeuge ab 0.9
+
+Bei freien Fragen entscheidet Qwen selbst, ob es ein Werkzeug braucht: Gedächtnissuche, Notiz speichern, Skills, Webseite öffnen und Uhrzeit, mit eingeschalteter Websuche auch Websuche und Webseiten lesen. Bei aktivierter Websuche sucht die App für Fragen nach Nachrichten, Wetter, Preisen oder „heute“ zuerst im Netz. Sobald Inhalte aus dem Netz im Gespräch sind, sperrt die App bis zum Ende der Antwort alle Werkzeuge, die etwas verändern oder öffnen.
+
+- „Öffne YouTube“ oder „Öffne wikipedia punkt org“ öffnet den Standardbrowser. Ohne Adresse öffnet DuckDuckGo den ersten Treffer, der Suchbegriff geht dabei auch ohne Websuche-Schalter an DuckDuckGo.
+- „Lies die Seite de.wikipedia punkt org slash wiki slash Saturn“ lädt den Seitentext und fasst ihn zusammen. Nur mit Websuche, nur öffentliche Adressen.
+- „Öffne deine Datenbank“ nennt den Umfang des Gedächtnisses. „Durchsuche dein Gedächtnis nach Fahrrad“ durchsucht auch Gespräche vor einem Themenwechsel.
+
+## Skills ab 0.9
+
+Skills sind gespeicherte Arbeitsanweisungen in data/skills, kein ausführbarer Code.
+
+- „Erstelle einen Skill Morgenbriefing, der mir die Uhrzeit sagt und mich mit Namen begrüßt.“
+- „Welche Skills hast du?“, „Führe den Skill Morgenbriefing aus.“, „Lösche den Skill Morgenbriefing.“
+
+Qwen sieht die Liste der Skills und kann passende Skills auch selbst laden.
+
+## Modellwahl
+
+Das aktuelle `qwen3:4b` bei Ollama ist ein reines Denkmodell. Die App erkennt das beim Start und hält die Überlegungen aus der gesprochenen Antwort heraus, Antworten dauern aber deutlich länger. Schneller sind `qwen3:8b` oder `qwen3:4b-instruct`: einmal `ollama pull qwen3:4b-instruct`, danach wählt der Windows-Starter es automatisch. Unter Linux und macOS `INTELLIGENCY_MODEL=qwen3:4b-instruct bash start.sh`.
+
+## Entfernen, Modelle behalten
+
+Zuerst die App mit Strg+C oder durch Schließen des Fensters beenden. Die folgenden Befehle löschen App-Ordner, lokale Python-Umgebung, Gespräche, Notizen, Skills, Piper-Stimmen, Starter und Desktop-Verknüpfung. Python, Ollama und die Ollama-Modelle (`%USERPROFILE%\.ollama` bzw. `~/.ollama`) und der Whisper-Cache bleiben erhalten.
+
+Windows PowerShell, zuerst anzeigen, dann löschen:
+
+```powershell
+Get-ChildItem $HOME -Directory -Filter 'i.am.the.intelligency*'
+Get-ChildItem $HOME -Directory -Filter 'i.am.the.intelligency*' | Remove-Item -Recurse -Force
+Remove-Item "$HOME\Intelligency.cmd", "$([Environment]::GetFolderPath('Desktop'))\The Intelligency.lnk", "$([Environment]::GetFolderPath('Desktop'))\The Intelligence.lnk" -ErrorAction SilentlyContinue
+```
+
+Linux und macOS, im Elternordner des Klons:
+
+```bash
+rm -rf i.am.the.intelligency
+```

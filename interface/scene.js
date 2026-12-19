@@ -22,7 +22,8 @@ function signal(id,name){
   else if(name.startsWith('Piper'))leaf='Piper'
   else if(name!=='Whisper')leaf='Ausgabe'
  }
- if(id==='core'||(id==='code'&&!name.endsWith('.txt')))model=name
+ if(name.startsWith('Skills'))leaf='Skills'
+ if(id==='core'||(id==='code'&&!name.endsWith('.txt')&&!name.startsWith('Skills')))model=name
  const dir=name.endsWith('.json')?'knowledge':name.endsWith('.py.txt')?'drafts':null
  if(dir)files[dir]=[name,...files[dir].filter(f=>f!==name)].slice(0,3)
  if(id)hits.set(id+'/'+leaf,{at:performance.now(),failed:name.includes('nicht verfügbar')})
@@ -32,8 +33,8 @@ function branches(id){
  switch(id){
  case 'voice':return ['Audio',['Mikrofon','Whisper','Piper','Ausgabe']]
  case 'memory':return ['knowledge/',['memory.db',...files.knowledge]]
- case 'research':return ['Websuche',['duckduckgo','bing','Wikipedia']]
- case 'code':return ['drafts/',[model,...files.drafts]]
+ case 'research':return ['Websuche',['duckduckgo','bing','Wikipedia','Browser']]
+ case 'code':return ['drafts/',[model,'Skills',...files.drafts]]
  }
 }
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -189,16 +190,16 @@ function drawFace(cx,cy,r,time){
  }
  for(const sign of [-1,1]){
   const x=cx+r*(sign*.29+turn*.23),y=cy+(-.09+breath)*r
-  glow(x,y,r*.18,'#55ebff',blink*.6)
-  g.fillStyle='#edffff';g.globalAlpha=.98
+  glow(x,y,r*.22,'#ff2a1a',blink*(.55+.35*mouth))
+  g.fillStyle='#ffd9d2';g.globalAlpha=.98
   for(let i=-12;i<=12;i++){
    const k=i/12
    dot(x+k*r*.145,y+(.024*k*k-.011*k*sign)*r,Math.max(.45,r*.034*(1-k*k)*blink))
   }
   if(blink>.3){
    const gaze=x+r*.024*sin(time*.0011)
-   g.fillStyle='#063c56';dot(gaze,y,r*.032*blink)
-   g.fillStyle='#a1ffff';dot(gaze-r*.008,y-r*.01,r*.011*blink)
+   g.fillStyle='#ff1a0a';dot(gaze,y,r*.036*blink)
+   g.fillStyle='#fff2ee';dot(gaze-r*.008,y-r*.01,r*.01*blink)
   }
  }
 }

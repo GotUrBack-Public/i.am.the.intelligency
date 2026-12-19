@@ -44,6 +44,21 @@ def recall(folder, question):
     return sorted(hits, reverse=True)[:3]
 
 
+def search_history(folder, query, limit=6):
+    """Find earlier conversation turns (also before a topic change) that share words with query."""
+    words = [w for w in re.findall(r"\w{4,}", query.lower())][:6]
+    if not words or not (folder / "memory.db").exists():
+        return []
+    with closing(sqlite3.connect(folder / "memory.db")) as db:
+        db.execute("CREATE TABLE IF NOT EXISTS messages (role TEXT, content TEXT)")
+        rows = db.execute(
+            "SELECT rowid, role, content FROM messages WHERE " +
+            " OR ".join("lower(content) LIKE ?" for _ in words) + " ORDER BY rowid DESC LIMIT 60",
+            ["%" + w + "%" for w in words]).fetchall()
+    scored = sorted(rows, key=lambda r: (-sum(w in r[2].lower() for w in words), -r[0]))
+    return [dict(role=role, content=content[:400]) for _, role, content in scored[:limit]]
+
+
 def history(folder, pair=None, *, reset=False):
     with closing(sqlite3.connect(folder / "memory.db")) as db, db:
         db.execute("CREATE TABLE IF NOT EXISTS messages (role TEXT, content TEXT)")

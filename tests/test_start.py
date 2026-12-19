@@ -10,7 +10,7 @@ class SetupTests(unittest.TestCase):
     def test_check_and_pull(self):
         for missing in (False, True):
             with patch.object(setup.subprocess, "run", return_value=Mock(returncode=int(missing))) as run, \
-                    patch.object(setup, "warm") as warm, patch.object(setup.local, "recognizer") as whisper, \
+                    patch.object(setup, "warm") as warm, patch.object(setup.local, "probe", return_value=False), patch.object(setup.local, "recognizer") as whisper, \
                     patch.object(setup.local, "voice"), patch.object(setup, "prepare_voice") as voices:
                 setup.prepare(Path("."), "qwen3:1.7b")
                 self.assertEqual([x.args[0][1] for x in run.call_args_list], ["show","pull"] if missing else ["show"])

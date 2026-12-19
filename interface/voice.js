@@ -51,7 +51,7 @@ function speak(text,intro=false){
  const voice=voices.find(v=>v.lang.startsWith(intro?'en':'de'))||voices.find(v=>v.lang.startsWith('de'))
  if(!voice)return ready('Keine lokale Stimme verfügbar. Bitte deutsche Systemstimme installieren. '+text)
  const u=new SpeechSynthesisUtterance(text)
- u.voice=voice;u.lang=voice.lang;u.pitch=Number(tone.value)===1?1:.52;u.rate=.84
+ u.voice=voice;u.lang=voice.lang;u.pitch=tone.value==='natuerlich'?1:.3;u.rate=.82
  speaking=true;talk.disabled=false;talk.textContent='Stimme stoppen'
  u.onstart=()=>{signal('voice',voice.name);state.textContent='Spricht';statusBox.textContent=''}
  u.onend=()=>{speaking=false;ready(hint)}
@@ -59,22 +59,74 @@ function speak(text,intro=false){
  speechSynthesis.speak(u)
 }
 window.speechSynthesis?.getVoices()
+// Voice styles: rate lowers the pitch (Piper already spoke faster to keep the tempo).
+const styles={
+ maschine:{rate:.78,bass:9,presence:3,drive:.35,comb:.3,buzz:.16,hall:.3},
+ tief:{rate:.82,bass:6,presence:2,drive:.12,comb:0,buzz:0,hall:.14},
+ natuerlich:{rate:1,bass:0,presence:0,drive:0,comb:0,buzz:0,hall:0}
+}
+let hallBuffer
+function hall(ctx){
+ // Synthetic 3.2 s hall: decaying stereo noise with a slightly darker tail.
+ if(hallBuffer?.sampleRate===ctx.sampleRate)return hallBuffer
+ const length=Math.round(ctx.sampleRate*3.2)
+ hallBuffer=ctx.createBuffer(2,length,ctx.sampleRate)
+ for(let c=0;c<2;c++){
+  const data=hallBuffer.getChannelData(c);let low=0
+  for(let i=0;i<length;i++){
+   low=.82*low+.18*(Math.random()*2-1)
+   data[i]=low*Math.pow(1-i/length,2.6)*(i<ctx.sampleRate*.012?0:1)
+  }
+ }
+ return hallBuffer
+}
+function saturation(amount){
+ const curve=new Float32Array(1024),k=1+amount*9
+ for(let i=0;i<1024;i++){const x=i/511.5-1;curve[i]=Math.tanh(k*x)/Math.tanh(k)}
+ return curve
+}
 async function playVoice(encoded,intro){
  const data=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0))
  const decoded=await audioCtx.decodeAudioData(data.buffer)
+ const style=styles[tone.value]||styles.maschine
  player=audioCtx.createBufferSource()
  player.buffer=decoded
- const rate=Number(tone.value)
- player.playbackRate.value=rate
+ player.playbackRate.value=style.rate
  const bass=audioCtx.createBiquadFilter()
- bass.type='lowshelf';bass.frequency.value=155;bass.gain.value=rate===1?0:4
+ bass.type='lowshelf';bass.frequency.value=150;bass.gain.value=style.bass
+ const mud=audioCtx.createBiquadFilter()
+ mud.type='peaking';mud.frequency.value=420;mud.Q.value=1.1;mud.gain.value=-style.bass*.35
  const clarity=audioCtx.createBiquadFilter()
- clarity.type='peaking';clarity.frequency.value=2700;clarity.Q.value=.85;clarity.gain.value=rate===1?0:2
+ clarity.type='peaking';clarity.frequency.value=2600;clarity.Q.value=.85;clarity.gain.value=style.presence
+ const drive=audioCtx.createWaveShaper()
+ drive.curve=saturation(style.drive);drive.oversample='4x'
  const limiter=audioCtx.createDynamicsCompressor()
- limiter.threshold.value=-12;limiter.knee.value=8;limiter.ratio.value=5
- limiter.attack.value=.005;limiter.release.value=.23
- player.connect(bass).connect(clarity).connect(limiter).connect(audioCtx.destination)
+ limiter.threshold.value=-14;limiter.knee.value=6;limiter.ratio.value=6
+ limiter.attack.value=.004;limiter.release.value=.25
+ const voice=audioCtx.createGain()
+ player.connect(bass).connect(mud).connect(clarity).connect(drive).connect(voice)
+ const stops=[]
+ if(style.buzz){
+  // Slight amplitude modulation gives the synthetic, mechanical grain.
+  const carrier=audioCtx.createOscillator(),depth=audioCtx.createGain()
+  carrier.frequency.value=48;depth.gain.value=style.buzz;voice.gain.value=1-style.buzz
+  carrier.connect(depth).connect(voice.gain);carrier.start();stops.push(carrier)
+ }
+ voice.connect(limiter)
+ if(style.comb){
+  // Short feedback delay: metallic resonance of a voice inside a machine.
+  const delay=audioCtx.createDelay(.05),back=audioCtx.createGain(),wet=audioCtx.createGain()
+  delay.delayTime.value=.0095;back.gain.value=.42;wet.gain.value=style.comb
+  voice.connect(delay).connect(back).connect(delay);delay.connect(wet).connect(limiter)
+ }
+ if(style.hall){
+  const room=audioCtx.createConvolver(),wet=audioCtx.createGain()
+  room.buffer=hall(audioCtx);wet.gain.value=style.hall
+  voice.connect(room).connect(wet).connect(limiter)
+ }
+ limiter.connect(audioCtx.destination)
  player.onended=()=>{
+  stops.forEach(o=>o.stop())
   level=0;articulation=0;player=null;ready(intro?'Klicke auf Sprechen und danach auf Aufnahme beenden.':'Bereit für deine nächste Frage.')
  }
  const output=audioCtx.createAnalyser()
@@ -101,7 +153,7 @@ async function playVoice(encoded,intro){
 }
 async function processAudio(blob,online,intro=false){
  signal('voice',intro?'Piper':'Whisper');state.textContent=intro?'Stimme lädt':'Erkennen';statusBox.textContent='Mikrofon aus'
- const response=await fetch(intro?'/intro':'/voice',{method:'POST',body:blob,headers:{'X-Web':online?'yes':'no'}})
+ const response=await fetch(intro?'/intro':'/voice',{method:'POST',body:blob,headers:{'X-Web':online?'yes':'no','X-Voice':tone.value}})
  if(!response.ok)throw Error()
  const stream=response.body.pipeThrough(new TextDecoderStream()).getReader()
  let buffer=''

@@ -1,5 +1,6 @@
 import json
 import io
+import re
 import os
 import subprocess
 import time
@@ -9,6 +10,18 @@ from urllib.request import Request, urlopen
 HOST = "http://127.0.0.1:11434"
 service = None
 WHISPER = "base"
+CONTEXT = 8192
+# Thinking-only models (for example the current qwen3:4b) ignore think=False and
+# write their reasoning into the answer. probe() detects that once at start; then
+# reasoning goes to Ollama's separate thinking field and is never spoken.
+THINK = False
+
+
+class ToolCalls(list):
+    """Tool requests from the model: a list of (name, arguments) plus any text it said."""
+    def __init__(self, calls, content=""):
+        super().__init__(calls)
+        self.content = content
 
 
 def ensure_server():
@@ -38,19 +51,53 @@ def hear(audio):
     return " ".join(s.text.strip() for s in segments).strip()
 
 
-def ask(model, messages):
-    payload = dict(model=model, messages=messages, stream=False, think=False,
-                   keep_alive="10m", options=dict(num_predict=650, num_ctx=4096, repeat_penalty=1.12))
+def ask(model, messages, tools=None, schema=None):
+    """Return the reply text, or ToolCalls when the model asks for tools."""
+    payload = dict(model=model, messages=messages, stream=False, think=THINK,
+                   keep_alive="10m", options=dict(num_predict=4096 if THINK else 650, num_ctx=CONTEXT,
+                                                  repeat_penalty=1.12))
+    if tools:
+        payload["tools"] = tools
+    if schema:
+        payload["format"] = schema
     request = Request(HOST + "/api/chat", json.dumps(payload).encode(),
                       {"Content-Type": "application/json"})
-    with urlopen(request, timeout=180) as result:
+    with urlopen(request, timeout=600 if THINK else 240) as result:
         response = json.load(result)
-    if response.get("done_reason") == "length":
+    message = response["message"]
+    if response.get("done_reason") == "length" and not message.get("tool_calls"):
         raise RuntimeError("Antwort zu lang")
-    answer = response["message"]["content"].strip()
+    calls = []
+    for call in message.get("tool_calls") or []:
+        function = call.get("function") or {}
+        arguments = function.get("arguments") or {}
+        if isinstance(arguments, str):
+            try:
+                arguments = json.loads(arguments)
+            except ValueError:
+                arguments = {}
+        if function.get("name"):
+            calls.append((function["name"], arguments if isinstance(arguments, dict) else {}))
+    if calls:
+        return ToolCalls(calls, (message.get("content") or "").strip())
+    answer = re.sub(r"(?s)^.*</think>", "", message.get("content") or "").strip()
     if not answer:
         raise RuntimeError("Leere Antwort")
     return answer
+
+
+def probe(model):
+    """Set THINK when the model keeps reasoning in its answer despite think=False."""
+    global THINK
+    payload = dict(model=model, stream=False, think=False, keep_alive="10m",
+                   messages=[dict(role="user", content="Antworte nur mit dem einen Wort: Bereit")],
+                   options=dict(num_predict=80, num_ctx=CONTEXT))
+    request = Request(HOST + "/api/chat", json.dumps(payload).encode(), {"Content-Type": "application/json"})
+    with urlopen(request, timeout=300) as result:
+        response = json.load(result)
+    answer = (response.get("message") or {}).get("content") or ""
+    THINK = response.get("done_reason") == "length" or len(answer.strip()) > 40 or "bereit" not in answer.lower()
+    return THINK
 
 
 @lru_cache(maxsize=2)
@@ -59,10 +106,12 @@ def voice(path):
     return PiperVoice.load(str(path))
 
 
-def render(text, path):
+def render(text, path, style=None):
+    """Synthesize text to base64 WAV. style: dict of Piper SynthesisConfig fields."""
     import base64
     import wave
+    from piper import SynthesisConfig
     buf = io.BytesIO()
     with wave.open(buf, "wb") as target:
-        voice(path).synthesize_wav(text, target)
+        voice(path).synthesize_wav(text, target, syn_config=SynthesisConfig(**(style or {})))
     return base64.b64encode(buf.getvalue()).decode("ascii")
