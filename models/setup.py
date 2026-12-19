@@ -8,7 +8,8 @@ from pathlib import Path
 from urllib.request import Request, urlopen
 from models import local
 
-VOICES = ("de_DE-thorsten-medium", "en_US-ryan-medium")
+# Fallback when config.json names no voices.
+VOICES = ("de_DE-mls-medium",)
 
 
 def prepare_voice(folder, name):
@@ -40,7 +41,7 @@ def warm(model):
             raise RuntimeError("Modell konnte nicht geladen werden")
 
 
-def prepare(folder, model):
+def prepare(folder, model, voices=VOICES):
     print("Prüfe", model, flush=True)
     env = dict(os.environ, OLLAMA_HOST=local.HOST)
     if subprocess.run(["ollama", "show", model], env=env,
@@ -52,7 +53,7 @@ def prepare(folder, model):
               "INTELLIGENCY_MODEL=qwen3:4b-instruct oder qwen3:8b.", flush=True)
     print("Prüfe Whisper und Piper …", flush=True)
     local.recognizer()
-    for name in VOICES:
+    for name in voices:
         prepare_voice(folder, name)
-    for name in VOICES:
+    for name in voices:
         local.voice(folder / (name + ".onnx"))

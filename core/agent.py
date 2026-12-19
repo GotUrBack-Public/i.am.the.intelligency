@@ -8,7 +8,7 @@ Safety rules:
 - Skills are text procedures. Nothing the model writes is executed as code."""
 import json
 import time
-from learning import skills, store, search, web
+from learning import skills, store, search, web, live
 
 
 def spec(name, description, /, **params):
@@ -51,6 +51,14 @@ class Toolbox:
             "current_time": (spec("current_time", "Aktuelles Datum und Uhrzeit des Rechners."),
                 self.current_time, False, False),
         }
+        tools["calculate"] = (spec("calculate", "Rechne einen mathematischen Ausdruck exakt aus.",
+            expression="Ausdruck wie 17*23 oder sqrt(2)"), self.calculate, False, False)
+        tools["system_status"] = (spec("system_status",
+            "Zustand des Rechners: Prozessor, Arbeitsspeicher, Datenträger."), self.system_status, False, False)
+        tools["open_youtube"] = (spec("open_youtube", "Öffne eine YouTube-Suche im Browser des Nutzers.",
+            query="Suchbegriff"), self.open_youtube, True, False)
+        tools["open_map"] = (spec("open_map", "Öffne einen Ort auf der Karte im Browser des Nutzers.",
+            place="Ort oder Adresse"), self.open_map, True, False)
         if self.online:
             tools["web_search"] = (spec("web_search",
                 "Suche im Internet nach aktuellen Informationen.", query="Suchanfrage"),
@@ -58,6 +66,15 @@ class Toolbox:
             tools["read_webpage"] = (spec("read_webpage",
                 "Lies den Text einer öffentlichen Webseite.", url="Vollständige https-Adresse"),
                 self.read_webpage, False, True)
+            tools["news"] = (spec("news", "Aktuelle Nachrichten, optional zu einem Thema.",
+                topic="Thema oder leer für allgemeine Schlagzeilen"), self.news, False, True)
+            tools["weather"] = (spec("weather", "Aktuelles Wetter und Vorhersage für drei Tage.",
+                place="Stadt oder Ort"), self.weather, False, False)
+            tools["wikipedia"] = (spec("wikipedia", "Schlage einen Begriff, eine Person oder ein Ereignis in Wikipedia nach.",
+                topic="Begriff"), self.wikipedia, False, True)
+            tools["exchange_rate"] = (spec("exchange_rate", "Rechne Währungen mit dem EZB-Referenzkurs um.",
+                amount="Betrag als Zahl", base="Währungscode wie EUR", target="Währungscode wie USD"),
+                self.exchange_rate, False, False)
         return tools
 
     def specs(self):
@@ -69,6 +86,8 @@ class Toolbox:
             return f"Unbekanntes Werkzeug {name}."
         if self.tainted and tool[2]:
             return "Nach dem Lesen fremder Inhalte sind verändernde Werkzeuge in dieser Runde gesperrt."
+        shown = ", ".join(str(v)[:60] for v in arguments.values() if v not in ("", None))
+        self.emit("tool", name + (" · " + shown if shown else ""))
         try:
             result = tool[1](**{k: v for k, v in arguments.items() if isinstance(k, str)})
         except TypeError:
@@ -122,7 +141,54 @@ class Toolbox:
         return "Im Browser geöffnet: " + url
 
     def current_time(self):
-        return time.strftime("%A, %d.%m.%Y, %H:%M Uhr")
+        days = ("Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag")
+        now = time.localtime()
+        return f"{days[now.tm_wday]}, {time.strftime('%d.%m.%Y, %H:%M', now)} Uhr"
+
+    def calculate(self, expression=""):
+        return f"{expression} = {live.calculate(str(expression))}"
+
+    def system_status(self):
+        self.emit("core", "System")
+        return live.system_status(self.data)
+
+    def open_youtube(self, query=""):
+        url = live.youtube(str(query))
+        web.webbrowser.open(url, new=2)
+        self.emit("research", "Browser · YouTube")
+        return "YouTube-Suche im Browser geöffnet: " + str(query)
+
+    def open_map(self, place=""):
+        url = live.maps(str(place))
+        web.webbrowser.open(url, new=2)
+        self.emit("research", "Browser · Karte")
+        return "Karte im Browser geöffnet: " + str(place)
+
+    def news(self, topic=""):
+        self.emit("research", "Nachrichten")
+        rows = live.news(str(topic))
+        self.sources += [dict(url=r["url"], title=r["title"], domain=r["source"], text=r["text"][:145]) for r in rows]
+        if rows:
+            self.emit("sources", [{"url": x["url"], "title": x["title"], "text": x["text"][:145]} for x in self.sources[:8]])
+        return json.dumps([{k: r[k] for k in ("title", "source", "date", "text")} for r in rows],
+                          ensure_ascii=False) if rows else "Keine Nachrichten gefunden."
+
+    def weather(self, place=""):
+        self.emit("research", "Wetter · " + str(place))
+        return live.weather(str(place))
+
+    def wikipedia(self, topic=""):
+        self.emit("research", "Wikipedia")
+        text, url = store.research(str(topic))
+        self.sources.append(dict(url=url, title="Wikipedia: " + str(topic), domain="de.wikipedia.org", text=text[:145]))
+        self.emit("sources", [{"url": x["url"], "title": x["title"], "text": x["text"][:145]} for x in self.sources[:8]])
+        return text[:3000]
+
+    def exchange_rate(self, amount="1", base="EUR", target="USD"):
+        self.emit("research", "EZB-Kurs")
+        value = float(str(amount).replace(",", ".") or 1)
+        return live.exchange(value, live.CURRENCIES.get(str(base).lower(), str(base)),
+                             live.CURRENCIES.get(str(target).lower(), str(target)))
 
     def web_search(self, query=""):
         self.emit("research", "Websuche")

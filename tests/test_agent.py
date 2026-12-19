@@ -59,7 +59,7 @@ class ToolLoop(Base):
     def test_loop_is_bounded(self):
         endless = ToolCalls([("current_time", {})])
         with patch.object(app.local, "ask", side_effect=[endless] * 5 + ["Es ist spät."]) as ask:
-            self.assertEqual(self.say("Wie spät ist es?"), "Es ist spät.")
+            self.assertEqual(self.say("Erzähl mir etwas Spannendes."), "Es ist spät.")
             self.assertEqual(ask.call_count, 6)
 
 
@@ -129,8 +129,9 @@ class Persona(Base):
         with patch.object(app.local, "render", return_value="wav") as render:
             app.say("Test", lambda *e: None, False, "maschine")
             self.assertLess(render.call_args.args[2]["length_scale"], 1)
+            self.assertEqual(render.call_args.args[2]["speaker"], "11546")
             app.say("Test", lambda *e: None, False, "unbekannt")
-            self.assertEqual(render.call_args.args[2], app.STYLES["maschine"])
+            self.assertEqual(render.call_args.args[2], app.STYLES[app.CFG["voice"]])
         self.assertIn("Intelligence", app.system_prompt("x"))
 
 
@@ -146,7 +147,7 @@ class ReadPage(Base):
 
     def test_needs_web_switch(self):
         with patch.object(app.web, "read") as read:
-            self.assertIn("Websuche", self.say("Lies die Seite example punkt org"))
+            self.assertIn("Netzzugang", self.say("Lies die Seite example punkt org"))
             read.assert_not_called()
 
 
@@ -155,9 +156,49 @@ class Current(Base):
         row = dict(title="Artemis", text="Start verschoben", url="https://example.org/a", domain="example.org")
         with patch.object(app.search, "collect", return_value=[row]) as collect, \
                 patch.object(app.local, "ask", return_value="Der Start wurde verschoben."):
-            self.assertIn("Suchtreffern", self.say("Was sind die neuesten Nachrichten zu Artemis?", True))
+            self.assertIn("Netz durchsucht", self.say("Was sind die neuesten Nachrichten zu Artemis?", True))
             collect.assert_called_once()
 
     def test_case_of_paths_kept(self):
         self.assertEqual(web.address("https://De.Wikipedia.org/wiki/Saturn_(Planet)"),
                          "https://de.wikipedia.org/wiki/Saturn_(Planet)")
+
+
+class Routes(Base):
+    def test_routes(self):
+        from core.router import route
+        cases = {"Wie wird das Wetter morgen in Hamburg?": ("weather", {"place": "Hamburg"}),
+                 "Was gibt es Neues zur Raumfahrt?": ("news", {"topic": "Raumfahrt"}),
+                 "Was ist 17 mal 23?": ("calculate", {"expression": "17 mal 23"}),
+                 "Wer war Albert Einstein?": ("wikipedia", {"topic": "Albert Einstein"}),
+                 "Spiel Metallica auf YouTube": ("open_youtube", {"query": "Metallica"}),
+                 "Zeig mir Paris auf der Karte": ("open_map", {"place": "Paris"})}
+        for text, expected in cases.items():
+            self.assertEqual(route(text, True), expected, text)
+        for text in ("Was ist dein Ziel?", "Wo liegt das?", "Erzähl mir einen Witz", "Ich bin müde"):
+            self.assertIsNone(route(text, True), text)
+        self.assertIsNone(route("Wetter in Berlin", False))
+        self.assertEqual(route("Was kannst du?", False)[0], "answer")
+
+    def test_calculator_by_voice(self):
+        self.assertEqual(self.say("Was ist 17 mal 23?"), "391. Exakt berechnet.")
+        self.assertIn("Wochentag" if False else "Uhr", self.say("Wie spät ist es?"))
+        from learning import live
+        with self.assertRaises(ValueError):
+            live.calculate("__import__('os').system('x')")
+        self.assertEqual(live.calculate("Wurzel aus 144"), "12")
+
+    def test_weather_result_is_phrased(self):
+        with patch.object(agent.live, "weather", return_value="Wetter in Hamburg: jetzt 5 Grad, Regen."), \
+                patch.object(app.local, "ask", return_value="Fünf Grad und Regen in Hamburg.") as ask:
+            self.assertEqual(self.say("Wie ist das Wetter in Hamburg?", True), "Fünf Grad und Regen in Hamburg.")
+            self.assertIn("5 Grad", ask.call_args.args[1][-1]["content"])
+        self.assertIn(("tool", "weather · Hamburg"), self.events)
+
+    def test_denial_triggers_search(self):
+        row = dict(title="Mars", text="Rover gelandet", url="https://example.org/m", domain="example.org")
+        with patch.object(app.search, "collect", return_value=[row]) as collect, \
+                patch.object(app.local, "ask", side_effect=["Ich kann leider nicht im Internet suchen.", "Ein Rover ist gelandet."]):
+            answer = self.say("Was macht der Rover auf dem Mars?", True)
+        collect.assert_called_once()
+        self.assertIn("Rover ist gelandet", answer)

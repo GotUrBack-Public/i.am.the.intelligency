@@ -1,8 +1,20 @@
 @echo off
 setlocal EnableExtensions DisableDelayedExpansion
-set "APP=%USERPROFILE%\i.am.the.intelligency-0.9"
+set "APP=%USERPROFILE%\i.am.the.intelligency-1.0"
 set "PYTHONUTF8=1"
 set "LAUNCHER=%~f0"
+rem Memory, skills and voices live outside the version folders and survive updates.
+if not defined INTELLIGENCE_DATA set "INTELLIGENCE_DATA=%USERPROFILE%\TheIntelligence-data"
+rem A downloaded starter replaces itself with the newest one from GitHub, then runs that.
+if /i not "%~nx0"=="start.cmd" if not defined INTELLIGENCE_FRESH (
+  set "INTELLIGENCE_FRESH=1"
+  powershell.exe -NoProfile -Command "try { Invoke-WebRequest -UseBasicParsing -Uri 'https://raw.githubusercontent.com/GotUrBack-Public/i.am.the.intelligency/main/start.cmd' -OutFile (Join-Path $env:TEMP 'intelligence-start.cmd') } catch { exit 1 }"
+  if not errorlevel 1 fc.exe /b "%TEMP%\intelligence-start.cmd" "%~f0" >nul 2>&1 || (
+    echo Neuer Starter gefunden. Aktualisiere ...
+    copy /y "%TEMP%\intelligence-start.cmd" "%~f0" >nul && "%~f0"
+    exit /b
+  )
+)
 call :run
 if not "%errorlevel%"=="0" (
   echo Start fehlgeschlagen. Bitte die Meldung oben pruefen.
@@ -58,13 +70,8 @@ copy /y requirements.txt .venv\installed.txt >nul || exit /b 1
 
 :launch
 if defined INTELLIGENCY_MODEL goto chosen
-rem An already installed qwen3:4b-instruct answers faster than the thinking-only qwen3:4b.
-ollama.exe list 2>nul | findstr.exe /i /c:"qwen3:4b-instruct" >nul 2>&1
-if not errorlevel 1 (
-  set "INTELLIGENCY_MODEL=qwen3:4b-instruct"
-  goto chosen
-)
-set "INTELLIGENCY_MODEL=qwen3:4b"
+rem qwen3:4b-instruct answers fast and calls tools reliably; the plain qwen3:4b always thinks first.
+set "INTELLIGENCY_MODEL=qwen3:4b-instruct"
 powershell.exe -NoProfile -Command "$ErrorActionPreference='Stop'; $ram=(Get-CimInstance Win32_PhysicalMemory | Measure-Object -Property Capacity -Sum).Sum; if ($ram -ge 16GB) { exit 0 }; exit 1"
 if not errorlevel 1 set "INTELLIGENCY_MODEL=qwen3:8b"
 :chosen

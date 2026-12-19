@@ -100,7 +100,7 @@ def probe(model):
     return THINK
 
 
-@lru_cache(maxsize=2)
+@lru_cache(maxsize=3)
 def voice(path):
     from piper import PiperVoice
     return PiperVoice.load(str(path))
@@ -111,7 +111,13 @@ def render(text, path, style=None):
     import base64
     import wave
     from piper import SynthesisConfig
+    style = {k: v for k, v in (style or {}).items() if k not in ("model",)}
+    model = voice(path)
+    speaker = style.pop("speaker", None)
+    if speaker is not None:
+        ids = model.config.speaker_id_map or {}
+        style["speaker_id"] = ids.get(str(speaker), int(speaker) if str(speaker).isdigit() and int(speaker) < model.config.num_speakers else None)
     buf = io.BytesIO()
     with wave.open(buf, "wb") as target:
-        voice(path).synthesize_wav(text, target, syn_config=SynthesisConfig(**(style or {})))
+        model.synthesize_wav(text, target, syn_config=SynthesisConfig(**style))
     return base64.b64encode(buf.getvalue()).decode("ascii")
